@@ -34,12 +34,150 @@ def is_newer_version(latest_ver, current_ver):
     return parse_semver(latest_ver) > parse_semver(current_ver)
 
 
+def clean_ota_changelog(text, max_len=360):
+    """Strips Markdown headings, bold syntax, links, and fenced code blocks for clean Enigma2 OSD display."""
+    raw = str(text or "").replace("\r\n", "\n").strip()
+    if not raw:
+        return ""
+    lines = []
+    in_fence = False
+    for line in raw.splitlines():
+        s = line.strip()
+        if s.startswith("```"):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        s = re.sub(r"^#{1,6}\s*", "", s)
+        s = re.sub(r"\*\*(.*?)\*\*", r"\1", s)
+        s = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r"\1", s)
+        s = s.replace("`", "")
+        if s:
+            lines.append(s)
+    cleaned = "\n".join(lines[:8]).strip()
+    if len(cleaned) > max_len:
+        cleaned = cleaned[:max_len - 3].rstrip() + "..."
+    return cleaned
+
+
+def parse_ar_archive(payload):
+    """Parses a Debian .ipk / ar archive into {member_name: bytes} cleanly on Python 2.7 & 3.x."""
+    if not payload or not payload.startswith(b"!<arch>\n"):
+        raise ValueError("Invalid IPK ar header.")
+    pos = 8
+    total = len(payload)
+    members = {}
+    gnu_longnames = b""
+    while pos + 60 <= total:
+        hdr = payload[pos:pos + 60]
+        pos += 60
+        raw_name = hdr[0:16].decode("ascii", "replace").strip()
+        size_str = hdr[48:58].decode("ascii", "replace").strip()
+        try:
+            size = int(size_str)
+        except ValueError:
+            break
+        data = payload[pos:pos + size]
+        pos += size
+        if size % 2 == 1 and pos < total:
+            pos += 1
+        if raw_name == "//":
+            gnu_longnames = data
+            continue
+        if raw_name.startswith("/") and raw_name[1:].isdigit() and gnu_longnames:
+            off = int(raw_name[1:])
+            end = gnu_longnames.find(b"/\n", off)
+            if end == -1:
+                end = gnu_longnames.find(b"\n", off)
+            name = gnu_longnames[off:end].decode("utf-8", "replace") if end != -1 else raw_name
+        else:
+            name = raw_name.rstrip("/")
+        members[name] = data
+    return members
+
+
+def _cleanup_stale_pyc(root_dir="/"):
+    import shutil
+    plugin_dest = os.path.join(
+        root_dir, "usr", "lib", "enigma2", "python", "Plugins", "Extensions", "SatMasterPro"
+    )
+    if os.path.isdir(plugin_dest):
+        pycache_dir = os.path.join(plugin_dest, "__pycache__")
+        if os.path.isdir(pycache_dir):
+            shutil.rmtree(pycache_dir, ignore_errors=True)
+        for fn in os.listdir(plugin_dest):
+            if fn.endswith(".pyc") or fn.endswith(".pyo"):
+                try:
+                    os.remove(os.path.join(plugin_dest, fn))
+                except Exception:
+                    pass
+
+
+def extract_ipk_data_to_root(payload, root_dir="/"):
+    """Pure-Python IPK fallback installer (bypasses opkg 65280 locks/quirks safely)."""
+    import tarfile
+    try:
+        from io import BytesIO
+    except ImportError:
+        from StringIO import StringIO as BytesIO
+
+    members = parse_ar_archive(payload)
+    data_blob = None
+    tar_mode = "r:*"
+    for key in ("data.tar.gz", "data.tar.xz", "data.tar.bz2", "data.tar"):
+        if key in members:
+            data_blob = members[key]
+            if key.endswith(".gz"):
+                tar_mode = "r:gz"
+            elif key.endswith(".xz"):
+                tar_mode = "r:xz"
+            elif key.endswith(".bz2"):
+                tar_mode = "r:bz2"
+            else:
+                tar_mode = "r:"
+            break
+    if data_blob is None:
+        raise ValueError("IPK archive does not contain data.tar.*")
+
+    _cleanup_stale_pyc(root_dir)
+    abs_root = os.path.abspath(root_dir)
+    tf = tarfile.open(fileobj=BytesIO(data_blob), mode=tar_mode)
+    extracted_count = 0
+    try:
+        for ti in tf.getmembers():
+            rel = ti.name.lstrip("./").lstrip("/")
+            if not rel:
+                continue
+            target = os.path.abspath(os.path.join(abs_root, rel))
+            if not (target == abs_root or target.startswith(abs_root.rstrip("/") + os.sep)):
+                continue
+            if ti.isdir():
+                if not os.path.exists(target):
+                    os.makedirs(target)
+            elif ti.isreg():
+                parent = os.path.dirname(target)
+                if parent and not os.path.exists(parent):
+                    os.makedirs(parent)
+                src_f = tf.extractfile(ti)
+                if src_f is not None:
+                    with open(target, "wb") as out_f:
+                        out_f.write(src_f.read())
+                    try:
+                        os.chmod(target, ti.mode or (0o755 if target.endswith(".py") else 0o644))
+                    except Exception:
+                        pass
+                    extracted_count += 1
+    finally:
+        tf.close()
+    return extracted_count
+
+
 DEFAULT_PUBLIC_OTA_URL = "https://ais-pre-5htvjpj7ikbwbpve3n2yai-301137660676.europe-west3.run.app/api/ota/check"
 
 
 class OTAUpdater(object):
-    def __init__(self, repo="satmaster-team/enigma2-satmasterpro", current_version="3.1.0", fallback_url=""):
-        self.repo = (repo or "satmaster-team/enigma2-satmasterpro").strip()
+    def __init__(self, repo="mizouh1984/SatMaster-Pro-mizou1984", current_version="3.3.0", fallback_url=""):
+        self.repo = (repo or "mizouh1984/SatMaster-Pro-mizou1984").strip()
         self.current_version = current_version
         self.fallback_url = (fallback_url or "").strip()
 
@@ -67,7 +205,7 @@ class OTAUpdater(object):
         return urls
 
     def _http_get_text(self, url, timeout=8):
-        req = Request(url, headers={"User-Agent": "SatMasterPro-Enigma2/3.1.0"})
+        req = Request(url, headers={"User-Agent": "SatMasterPro-Enigma2/3.3.0"})
         resp = urlopen(req, timeout=timeout)
         raw = resp.read()
         if isinstance(raw, bytes):
@@ -251,23 +389,63 @@ class OTAUpdater(object):
             "network_error": last_net_err or "Unable to reach GitHub OTA API.",
         }
 
-    def install_ipk_from_url(self, ipk_url):
-        """Downloads a verified .ipk release to /tmp and installs it with opkg."""
+    def install_ipk_from_url(self, ipk_url, root_dir="/"):
+        """Downloads a verified .ipk release, runs opkg/dpkg, and seamlessly falls back to Pure-Python extraction if opkg returns 65280."""
         if not ipk_url:
             return False, "Missing IPK download URL."
         tmp_ipk = "/tmp/satmasterpro_update.ipk"
         try:
-            req = Request(ipk_url, headers={"User-Agent": "SatMasterPro-Enigma2/3.1.0"})
-            resp = urlopen(req, timeout=20)
+            req = Request(ipk_url, headers={"User-Agent": "SatMasterPro-Enigma2/3.3.0"})
+            resp = urlopen(req, timeout=25)
             payload = resp.read()
             if not payload or len(payload) < 512 or not payload.startswith(b"!<arch>"):
                 return False, "Downloaded IPK package was empty or invalid."
             with open(tmp_ipk, "wb") as f:
                 f.write(payload)
-            rc = os.system("opkg install --force-overwrite {0} >/tmp/satmaster_opkg.log 2>&1".format(tmp_ipk))
+
+            rc = 1
+            if root_dir == "/":
+                # Clear stale opkg lock only if no opkg process is currently active
+                os.system("pidof opkg >/dev/null 2>&1 || rm -f /var/run/opkg.lock /run/opkg.lock 2>/dev/null || true")
+                if os.system("command -v opkg >/dev/null 2>&1") == 0:
+                    rc = os.system(
+                        "opkg install --force-reinstall --force-downgrade --force-overwrite --nodeps {0} >/tmp/satmaster_opkg.log 2>&1".format(
+                            tmp_ipk
+                        )
+                    )
+                elif os.system("command -v dpkg >/dev/null 2>&1") == 0:
+                    rc = os.system("dpkg -i --force-all {0} >/tmp/satmaster_opkg.log 2>&1".format(tmp_ipk))
+
             if rc == 0:
-                return True, "Installed successfully. Please restart Enigma2 GUI."
-            return False, "opkg returned exit code {0}. Check /tmp/satmaster_opkg.log.".format(rc)
+                _cleanup_stale_pyc(root_dir)
+                try:
+                    os.remove(tmp_ipk)
+                except Exception:
+                    pass
+                return True, "SatMaster Pro updated successfully via opkg!"
+
+            # Automatic Pure-Python IPK Direct Installer fallback (handles opkg exit code 65280 / DreamOS / BusyBox ar quirks)
+            try:
+                count = extract_ipk_data_to_root(payload, root_dir=root_dir)
+                if root_dir == "/":
+                    os.system("chmod 755 /usr/lib/enigma2/python/Plugins/Extensions/SatMasterPro/*.py 2>/dev/null || true")
+                    os.system("mkdir -p /etc/enigma2/satmaster_backups 2>/dev/null || true")
+                    if os.path.isdir("/media/hdd"):
+                        os.system("mkdir -p /media/hdd/SatMasterBackups 2>/dev/null || true")
+                try:
+                    os.remove(tmp_ipk)
+                except Exception:
+                    pass
+                return True, "SatMaster Pro updated cleanly ({0} files installed)!".format(count)
+            except Exception as py_err:
+                opkg_tail = ""
+                if os.path.exists("/tmp/satmaster_opkg.log"):
+                    try:
+                        with open("/tmp/satmaster_opkg.log", "rb") as lf:
+                            opkg_tail = lf.read().decode("utf-8", "replace")[-260:].strip()
+                    except Exception:
+                        pass
+                return False, "Install failed (opkg rc={0}, fallback={1}). {2}".format(rc, py_err, opkg_tail)
         except Exception as err:
             return False, str(err)
 
@@ -280,15 +458,8 @@ class GitHubStoreManager(object):
     """
     DEFAULT_REPOS = [
         {
-            "name": "SatMaster Pro Official Store",
-            "repo": "satmaster-team/enigma2-satmasterpro",
-            "branch": "main",
-            "category": "Plugins",
-            "maintainer": "mizouh1984",
-        },
-        {
-            "name": "mizouh1984 Personal Enigma2 Repo",
-            "repo": "mizouh1984/enigma2-satmasterpro",
+            "name": "SatMaster Pro mizou1984 Official",
+            "repo": "mizouh1984/SatMaster-Pro-mizou1984",
             "branch": "main",
             "category": "Plugins",
             "maintainer": "mizouh1984",

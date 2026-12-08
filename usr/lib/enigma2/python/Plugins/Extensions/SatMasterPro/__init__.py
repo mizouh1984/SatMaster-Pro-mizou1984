@@ -2,7 +2,7 @@
 from __future__ import print_function, unicode_literals
 import os
 
-PLUGIN_VERSION = "3.1.0"
+PLUGIN_VERSION = "3.3.0"
 PLUGIN_NAME = "SatMasterPro"
 PLUGIN_PATH = os.path.dirname(os.path.abspath(__file__))
 

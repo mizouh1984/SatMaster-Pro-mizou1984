@@ -1,6 +1,6 @@
 #!/bin/sh
 set -e
-REPO="${1:-satmaster-team/enigma2-satmasterpro}"
+REPO="${1:-mizouh1984/SatMaster-Pro-mizou1984}"
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" 2>/dev/null && pwd || pwd)"
 PLUGIN_REL="usr/lib/enigma2/python/Plugins/Extensions/SatMasterPro"
 TARGET_DIR="/usr/lib/enigma2/python/Plugins/Extensions/SatMasterPro"

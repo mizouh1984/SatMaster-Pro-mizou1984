@@ -1,10 +1,9 @@
 Package: enigma2-plugin-extensions-satmasterpro
-Version: 3.2.0
+Version: 3.3.0
 Architecture: all
 Section: extra
 Priority: optional
 Maintainer: mizouh1984 <support@satmasterpro.org>
-Homepage: https://github.com/satmaster-team/enigma2-satmasterpro
-Source: https://github.com/satmaster-team/enigma2-satmasterpro
+Homepage: https://github.com/mizouh1984/SatMaster-Pro-mizou1984
+Source: https://github.com/mizouh1984/SatMaster-Pro-mizou1984
 Description: Official Full HD Blind Scan, Per-Satellite Bouquets, Live Feeds Hunter & OTA IPK releases.
-Depends: enigma2

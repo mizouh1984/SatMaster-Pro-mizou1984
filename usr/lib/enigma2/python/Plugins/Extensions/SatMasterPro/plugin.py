@@ -36,7 +36,7 @@ from .BlindScanEngine import BlindScanConfig, BlindScanEngine
 from .BouquetManager import BouquetManager
 from .SatelliteManager import SatelliteManager
 from .BackupRestore import BackupRestoreManager
-from .OTAUpdater import OTAUpdater, GitHubStoreManager
+from .OTAUpdater import OTAUpdater, GitHubStoreManager, clean_ota_changelog
 from .TransponderAIUpdater import TransponderAIUpdater, BUILTIN_SATELLITE_CATALOG_NAMES, normalize_orb_pos
 
 config.plugins.satmasterpro = ConfigSubsection()
@@ -85,7 +85,7 @@ config.plugins.satmasterpro.sort_mode = ConfigSelection(
     choices=[("hd_first", "4K / HD First"), ("fta_first", "FTA First"), ("alphabetical", "A - Z")],
 )
 config.plugins.satmasterpro.github_repo = ConfigText(
-    default=e2str("satmaster-team/enigma2-satmasterpro"), fixed_size=False
+    default=e2str("mizouh1984/SatMaster-Pro-mizou1984"), fixed_size=False
 )
 
 set_plugin_language(config.plugins.satmasterpro.language.value)
@@ -1417,7 +1417,7 @@ class SatMasterAddGitHubRepoScreen(ConfigListScreen, Screen):
         self["header"] = Label(e2str("Add GitHub Repository (E2Store Style)"))
         self["key_red"] = Label(e2str(_("Cancel")))
         self["key_green"] = Label(e2str(_("Save")))
-        self.cfg_repo = ConfigText(default=e2str("mizouh1984/enigma2-satmasterpro"), fixed_size=False)
+        self.cfg_repo = ConfigText(default=e2str("mizouh1984/SatMaster-Pro-mizou1984"), fixed_size=False)
         self.cfg_name = ConfigText(default=e2str("mizouh1984 Enigma2 Store"), fixed_size=False)
         self.cfg_branch = ConfigSelection(default="main", choices=[("main", "main"), ("master", "master")])
         self.cfg_category = ConfigSelection(
@@ -1654,6 +1654,25 @@ class SatMasterMainScreen(Screen):
             -1,
         )
         self["menu"].onSelectionChanged.append(self.on_menu_moved)
+        self._startup_ota_timer = eTimer()
+        connect_timer(self._startup_ota_timer, self._auto_check_ota_on_enter)
+        try:
+            self._startup_ota_timer.start(500, True)
+        except Exception:
+            pass
+        if hasattr(self, "onClose"):
+            self.onClose.append(self._cleanup_startup_timers)
+
+    def _cleanup_startup_timers(self):
+        try:
+            if getattr(self, "_startup_ota_timer", None) is not None:
+                self._startup_ota_timer.stop()
+        except Exception:
+            pass
+
+    def _auto_check_ota_on_enter(self):
+        if getattr(config.plugins.satmasterpro, "auto_ota", None) and config.plugins.satmasterpro.auto_ota.value:
+            self.check_ota_now(silent_if_latest=True)
 
     def _build_menu(self):
         import sys
@@ -1985,11 +2004,12 @@ class SatMasterMainScreen(Screen):
         except Exception as err:
             self.session.open(MessageBox, e2str("Backup failed: {0}".format(err)), MessageBox.TYPE_ERROR)
 
-    def check_ota_now(self):
+    def check_ota_now(self, silent_if_latest=False):
         try:
             repo = config.plugins.satmasterpro.github_repo.value
             fb_url = config.plugins.satmasterpro.ai_feed_url.value
             info = OTAUpdater(repo=repo, current_version=PLUGIN_VERSION, fallback_url=fb_url).check_for_updates()
+            notes = clean_ota_changelog(info.get("changelog") or "")
             if info.get("update_available"):
                 self._pending_ota_info = info
                 ipk_url = info.get("ipk_url", "")
@@ -1997,22 +2017,28 @@ class SatMasterMainScreen(Screen):
                     msg = (
                         "New SatMaster Pro mizou1984 update v{0} is available ({1})!\n\n"
                         "{2}\n\nDownload and install update now?"
-                    ).format(info["latest_version"], info.get("source", "online"), (info.get("changelog") or "")[:240])
+                    ).format(info["latest_version"], info.get("source", "online"), notes or "Bug fixes and improvements.")
                     self.session.openWithCallback(self._on_ota_install_confirmed, MessageBox, e2str(msg), MessageBox.TYPE_YESNO)
                 else:
                     self.session.open(
                         MessageBox,
                         e2str("New update v{0} detected ({1})!\n\n{2}".format(
-                            info["latest_version"], info.get("source", "github"), (info.get("changelog") or "")[:300]
+                            info["latest_version"], info.get("source", "github"), notes
                         )),
                         MessageBox.TYPE_INFO,
                     )
+            elif silent_if_latest:
+                try:
+                    svc_count = BouquetManager().parse_lamedb_services()
+                    self["status"].setText(e2str("lamedb: {0} services · v{1} Up to Date".format(svc_count, PLUGIN_VERSION)))
+                except Exception:
+                    pass
             elif info.get("repo_not_found"):
                 msg = (
                     "SatMaster Pro mizou1984 v{0} (Up to Date Locally)\n\n"
                     "No GitHub Release is published yet at:\n"
                     "github.com/{1}\n\n"
-                    "Push your package to GitHub and create release v{0}+ (or update 'GitHub OTA Repository' in Settings) to activate online OTA upgrades."
+                    "Push your package to GitHub (auto-release runs on main) or update 'GitHub OTA Repository' in Settings."
                 ).format(PLUGIN_VERSION, repo)
                 self.session.open(MessageBox, e2str(msg), MessageBox.TYPE_INFO)
             elif info.get("network_error"):
@@ -2020,7 +2046,8 @@ class SatMasterMainScreen(Screen):
             else:
                 self.session.open(MessageBox, e2str("You are running the latest version ({0}).".format(PLUGIN_VERSION)), MessageBox.TYPE_INFO)
         except Exception as err:
-            self.session.open(MessageBox, e2str("OTA check failed: {0}".format(err)), MessageBox.TYPE_ERROR)
+            if not silent_if_latest:
+                self.session.open(MessageBox, e2str("OTA check failed: {0}".format(err)), MessageBox.TYPE_ERROR)
 
     def _on_ota_install_confirmed(self, confirmed):
         info = getattr(self, "_pending_ota_info", None)
@@ -2032,7 +2059,21 @@ class SatMasterMainScreen(Screen):
             current_version=PLUGIN_VERSION,
             fallback_url=config.plugins.satmasterpro.ai_feed_url.value,
         ).install_ipk_from_url(info.get("ipk_url", ""))
-        self.session.open(MessageBox, e2str(detail), MessageBox.TYPE_INFO if ok else MessageBox.TYPE_ERROR)
+        if ok:
+            latest_v = info.get("latest_version", PLUGIN_VERSION)
+            msg = "{0}\n\nRestart Enigma2 GUI now to activate v{1}?".format(detail, latest_v)
+            self.session.openWithCallback(self._confirm_restart_after_ota, MessageBox, e2str(msg), MessageBox.TYPE_YESNO)
+        else:
+            self.session.open(MessageBox, e2str(detail), MessageBox.TYPE_ERROR)
+
+    def _confirm_restart_after_ota(self, confirmed):
+        if not confirmed:
+            return
+        try:
+            from Screens.Standby import TryQuitMainloop
+            self.session.open(TryQuitMainloop, 3)
+        except Exception:
+            os.system("(init 4 && sleep 2 && init 3) >/dev/null 2>&1 &")
 
     def show_diagnostics(self):
         import sys
