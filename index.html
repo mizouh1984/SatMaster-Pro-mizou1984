@@ -295,4 +295,201 @@
       margin-bottom: 10px;
       color: #fff;
     }
-    .
+    .card p {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 30px 0;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    footer a { color: var(--primary); text-decoration: none; }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <div class="container nav-inner">
+      <a href="#" class="brand">🛰️ SatMaster Pro mizou1984</a>
+      <div class="nav-links">
+        <a href="#install">التثبيت</a>
+        <a href="#features">المميزات</a>
+        <a href="https://mizouh1984.github.io/" target="_blank">متجر E2Store</a>
+        <a href="https://github.com/mizouh1984/SatMaster-Pro-mizou1984" target="_blank">GitHub</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge" id="version-badge">🚀 الإصدار الرسمي v3.0.0 • Full HD 1920x1080</div>
+      <h1>SatMaster Pro mizou1984</h1>
+      <p>
+        البلوقن الاحترافي الشامل لأجهزة الاستقبال العاملة بنظام <b>Enigma2</b> للبحث الأعمى الذكي، مزامنة الأقمار والترددات العالمية، وفرز المفضلات تلقائياً لكل قمر صناعي بدقة Full HD.
+      </p>
+
+      <div class="github-badges">
+        <a href="https://github.com/mizouh1984/SatMaster-Pro-mizou1984/releases" target="_blank" class="gh-badge">
+          <span class="gh-badge-label">
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"></path>
+            </svg>
+            TOTAL DOWNLOADS
+          </span>
+          <span class="gh-badge-value bg-blue" id="total-downloads">0</span>
+        </a>
+
+        <a href="https://github.com/mizouh1984/SatMaster-Pro-mizou1984/releases/latest" target="_blank" class="gh-badge">
+          <span class="gh-badge-label">LATEST VERSION</span>
+          <span class="gh-badge-value bg-green" id="latest-version">V3.0.0</span>
+        </a>
+
+        <a href="https://github.com/mizouh1984/SatMaster-Pro-mizou1984/releases/latest" target="_blank" class="gh-badge">
+          <span class="gh-badge-label">LATEST DOWNLOADS</span>
+          <span class="gh-badge-value bg-orange" id="latest-downloads">0</span>
+        </a>
+      </div>
+
+      <div class="cta-group">
+        <a id="download-btn" href="https://github.com/mizouh1984/SatMaster-Pro-mizou1984/releases/latest/download/enigma2-plugin-extensions-satmasterpro_latest_all.ipk" class="btn btn-primary">
+          📥 تحميل ملف التثبيت (.ipk)
+        </a>
+        <a href="https://github.com/mizouh1984/SatMaster-Pro-mizou1984/releases" target="_blank" class="btn btn-outline">
+          📦 جميع الإصدارات
+        </a>
+      </div>
+
+      <div class="live-stats">
+        <span>التوافق: <b>OpenPLi • OpenATV • EGAMI • VTi • DreamOS</b></span>
+        <span>•</span>
+        <span>بايثون: <b>Python 2.7 & 3.x</b></span>
+      </div>
+    </section>
+
+    <section id="install" class="terminal-section">
+      <div class="terminal-header">
+        <h3>⚡ التثبيت السريع عبر التيرمينال (Telnet / SSH)</h3>
+        <span style="color: var(--muted); font-size: 0.85rem;">انسخ الأمر والصقه في PuTTY</span>
+      </div>
+      <div class="code-box">
+        <code id="telnet-cmd">wget -qO- https://raw.githubusercontent.com/mizouh1984/SatMaster-Pro-mizou1984/main/install.sh | sh</code>
+        <button class="copy-btn" onclick="copyCmd('telnet-cmd', this)">نسخ الأمر</button>
+      </div>
+
+      <div class="terminal-header" style="margin-top: 20px;">
+        <h3>📦 التثبيت المباشر لحزمة IPK عبر OPKG</h3>
+      </div>
+      <div class="code-box">
+        <code id="opkg-cmd">opkg update && opkg install --force-overwrite https://github.com/mizouh1984/SatMaster-Pro-mizou1984/releases/latest/download/enigma2-plugin-extensions-satmasterpro_latest_all.ipk</code>
+        <button class="copy-btn" onclick="copyCmd('opkg-cmd', this)">نسخ الأمر</button>
+      </div>
+    </section>
+
+    <section id="features">
+      <h2 class="section-title">المميزات الرئيسية للبلوقن</h2>
+      <div class="grid">
+        <div class="card">
+          <div class="card-icon">📂</div>
+          <h3>مفضلات مستقلة لكل قمر</h3>
+          <p>فرز وتنظيم المفضلات تلقائياً من ملف <code>lamedb</code> لكل قمر صناعي على حدة (Nilesat, Hotbird, Astra...) مع باقات مخصصة للرياضة والأفلام.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-icon">🌍</div>
+          <h3>مزامنة الأقمار العالمية</h3>
+          <p>جلب وتحديث قائمة الأقمار الصناعية والترددات العالمية بالكامل مباشرة إلى مسار <code>/etc/tuxbox/satellites.xml</code> بنقرة زر واحدة.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-icon">📡</div>
+          <h3>التقاط كامل الترددات</h3>
+          <p>أولوية كاملة لترددات التيونر الفعلية وكشف دقيق لأنظمة <code>DVB-S / DVB-S2 / S2X</code> و<code>QPSK / 8PSK</code> دون تخطي أي تردد.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-icon">🎯</div>
+          <h3>صائد الفيدز والقنوات الجديدة</h3>
+          <p>اكتشاف القنوات الجديدة تلقائياً في باقة <code>★ New Finds</code> ورصد قنوات الفيدز وتشفير <code>BISS / 4:2:2</code>.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-icon">🤖</div>
+          <h3>أوضاع بحث متعددة وذكية</h3>
+          <p>دعم البحث الذكي بالذكاء الاصطناعي، البحث السريع NIT، المزامنة الحية من الإنترنت، والمسح الشامل للتيونر.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-icon">🔄</div>
+          <h3>النسخ الاحتياطي والتحديث OTA</h3>
+          <p>حفظ واستعادة ملفات القنوات والمفضلات بأمان، مع ميزة فحص وتثبيت التحديثات الجديدة مباشرة من داخل الرسيفر.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <p>تطوير: <b>mizouh1984 (Hamza Alia)</b> • متوفر أيضاً على <a href="https://mizouh1984.github.io/" target="_blank">متجر E2Store</a></p>
+    </div>
+  </footer>
+
+  <script>
+    function copyCmd(id, btn) {
+      const text = document.getElementById(id).innerText;
+      navigator.clipboard.writeText(text).then(() => {
+        const old = btn.innerText;
+        btn.innerText = '✔ تم النسخ';
+        btn.style.background = '#10b981';
+        setTimeout(() => {
+          btn.innerText = old;
+          btn.style.background = '';
+        }, 2000);
+      });
+    }
+
+    async function loadGitHubStats() {
+      const repo = 'mizouh1984/SatMaster-Pro-mizou1984';
+      try {
+        const res = await fetch(`https://api.github.com/repos/${repo}/releases`);
+        if (!res.ok) return;
+        const releases = await res.json();
+
+        if (Array.isArray(releases) && releases.length > 0) {
+          const latest = releases[0];
+
+          if (latest.tag_name) {
+            document.getElementById('latest-version').textContent = latest.tag_name.toUpperCase();
+            document.getElementById('version-badge').textContent = `🚀 الإصدار الرسمي ${latest.tag_name} • Full HD 1920x1080`;
+          }
+
+          let latestDownloads = 0;
+          if (Array.isArray(latest.assets)) {
+            latest.assets.forEach(asset => {
+              latestDownloads += asset.download_count || 0;
+            });
+          }
+          document.getElementById('latest-downloads').textContent = latestDownloads.toLocaleString();
+
+          let totalDownloads = 0;
+          releases.forEach(rel => {
+            if (Array.isArray(rel.assets)) {
+              rel.assets.forEach(asset => {
+                totalDownloads += asset.download_count || 0;
+              });
+            }
+          });
+          document.getElementById('total-downloads').textContent = totalDownloads.toLocaleString();
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    loadGitHubStats();
+  </script>
+</body>
+</html>
