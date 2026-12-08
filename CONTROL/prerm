@@ -1,0 +1,5 @@
+#!/bin/sh
+rm -rf /usr/lib/enigma2/python/Plugins/Extensions/SatMasterPro/__pycache__ 2>/dev/null || true
+rm -f /usr/lib/enigma2/python/Plugins/Extensions/SatMasterPro/*.pyc 2>/dev/null || true
+echo "SatMaster Pro removed. Backups were preserved."
+exit 0

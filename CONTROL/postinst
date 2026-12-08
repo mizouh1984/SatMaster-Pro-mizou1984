@@ -1,0 +1,18 @@
+#!/bin/sh
+PLUGIN_DIR="/usr/lib/enigma2/python/Plugins/Extensions/SatMasterPro"
+BACKUP_DIR="/etc/enigma2/satmaster_backups"
+
+mkdir -p "$BACKUP_DIR"
+if [ -d "/media/hdd" ]; then
+    mkdir -p "/media/hdd/SatMasterBackups" 2>/dev/null || true
+fi
+chmod 755 "$PLUGIN_DIR"/*.py 2>/dev/null || true
+
+if command -v msgfmt >/dev/null 2>&1; then
+    for po in "$PLUGIN_DIR"/locale/*/LC_MESSAGES/*.po; do
+        [ -f "$po" ] && msgfmt "$po" -o "${po%.po}.mo"
+    done
+fi
+
+echo "SatMaster Pro installed successfully. Please restart Enigma2 GUI."
+exit 0
