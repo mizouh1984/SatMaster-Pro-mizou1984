@@ -1,21 +1,27 @@
-name: Build and Release IPK
+name: Auto Build, Update Version & Release
 
 on:
   push:
-    tags:
-      - 'v*'
+    branches:
+      - main
+    paths-ignore:
+      - 'README.md'
+      - 'version.json'
+      - '.github/**'
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  build-release:
+  build-and-release:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -26,22 +32,66 @@ jobs:
         run: |
           python -m compileall -q usr/
 
-      - name: Make build script executable and build IPK
+      - name: Extract Version from CONTROL/control
+        id: meta
+        run: |
+          VERSION=$(grep -i '^Version:' CONTROL/control | awk '{print $2}' | tr -d '\r')
+          if [ -z "$VERSION" ]; then VERSION="3.0.0"; fi
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          echo "Detected Version: $VERSION"
+
+      - name: Build IPK Package
         run: |
           chmod +x build_ipk.sh
           ./build_ipk.sh
 
-      - name: Check generated IPK files
+      - name: Prepare Release Assets (Fixed & Versioned Names)
+        id: assets
         run: |
           mkdir -p release_assets
-          find . -maxdepth 2 -name "*.ipk" -exec cp {} release_assets/ \;
+          IPK_FILE=$(find . -maxdepth 2 -name "*.ipk" | head -n 1)
+          if [ -z "$IPK_FILE" ]; then
+            echo "Error: No .ipk file generated!"
+            exit 1
+          fi
+          VERSION="${{ steps.meta.outputs.version }}"
+          cp "$IPK_FILE" "release_assets/enigma2-plugin-extensions-satmaster-pro_${VERSION}_all.ipk"
+          cp "$IPK_FILE" "release_assets/SatMaster-Pro-mizou1984-latest.ipk"
           ls -la release_assets/
 
-      - name: Create GitHub Release
+      - name: Update version.json automatically
+        run: |
+          VERSION="${{ steps.meta.outputs.version }}"
+          REPO="${{ github.repository }}"
+          DOWNLOAD_URL="https://github.com/${REPO}/releases/download/v${VERSION}/enigma2-plugin-extensions-satmaster-pro_${VERSION}_all.ipk"
+          
+          cat <<EOF > version.json
+          {
+            "name": "SatMaster Pro mizou1984",
+            "version": "${VERSION}",
+            "url": "${DOWNLOAD_URL}",
+            "latest_url": "https://github.com/${REPO}/releases/latest/download/SatMaster-Pro-mizou1984-latest.ipk",
+            "changelog": "Automated release v${VERSION}"
+          }
+          EOF
+          cat version.json
+
+      - name: Commit updated version.json to main
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add version.json
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: auto-update version.json to v${{ steps.meta.outputs.version }}"
+            git push
+          fi
+
+      - name: Publish or Update GitHub Release
         uses: softprops/action-gh-release@v2
-        if: startsWith(github.ref, 'refs/tags/')
         with:
-          files: release_assets/*.ipk
+          tag_name: v${{ steps.meta.outputs.version }}
+          name: SatMaster Pro mizou1984 v${{ steps.meta.outputs.version }}
+          files: release_assets/*
           generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
