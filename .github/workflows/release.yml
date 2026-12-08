@@ -38,7 +38,7 @@ jobs:
         id: meta
         run: |
           VERSION=$(grep -i '^Version:' CONTROL/control | awk '{print $2}' | tr -d '\r')
-          if [ -z "$VERSION" ]; then VERSION="3.0.0"; fi
+          if [ -z "$VERSION" ]; then VERSION="3.1.0"; fi
           echo "version=$VERSION" >> $GITHUB_OUTPUT
 
       - name: Build IPK Package
@@ -59,29 +59,83 @@ jobs:
           cp "$IPK_FILE" "dist/enigma2-plugin-extensions-satmasterpro_latest_all.ipk"
           ls -lh dist/
 
-      - name: Update version.json (OTA & E2Store Feed)
+      - name: Update version.json & README.md Automatically
         run: |
           VERSION="${{ steps.meta.outputs.version }}"
           REPO="${{ github.repository }}"
+          VERSIONED_URL="https://github.com/${REPO}/releases/download/v${VERSION}/enigma2-plugin-extensions-satmasterpro_${VERSION}_all.ipk"
+          LATEST_URL="https://github.com/${REPO}/releases/latest/download/enigma2-plugin-extensions-satmasterpro_latest_all.ipk"
+
           cat <<EOF > version.json
           {
             "plugin": "SatMasterPro",
             "title": "SatMaster Pro mizou1984",
             "author": "mizouh1984",
             "version": "${VERSION}",
-            "ipk_url": "https://github.com/${REPO}/releases/download/v${VERSION}/enigma2-plugin-extensions-satmasterpro_${VERSION}_all.ipk",
-            "latest_url": "https://github.com/${REPO}/releases/latest/download/enigma2-plugin-extensions-satmasterpro_latest_all.ipk",
+            "ipk_url": "${VERSIONED_URL}",
+            "latest_url": "${LATEST_URL}",
             "changelog": "SatMaster Pro mizou1984 v${VERSION} — Automated Build & Release"
           }
           EOF
 
-      - name: Commit version.json
+          cat <<EOF > README.md
+          <div align="center">
+
+          # 🛰️ SatMaster Pro mizou1984 v${VERSION}
+          ### Enigma2 Satellite Blind Scan & Per-Satellite Bouquet Suite
+
+          [![CI & Release](https://github.com/${REPO}/actions/workflows/release.yml/badge.svg)](https://github.com/${REPO}/actions)
+          ![Version](https://img.shields.io/badge/Version-${VERSION}-00e5ff?style=flat-square)
+          ![Enigma2](https://img.shields.io/badge/Python-2.7%20%7C%203.x-blue?style=flat-square)
+          ![Skin](https://img.shields.io/badge/Skin-FHD%201920x1080-orange?style=flat-square)
+          ![License](https://img.shields.io/badge/License-GPLv3-green?style=flat-square)
+
+          **بلوجن احترافي بواجهة Full HD لأجهزة Enigma2**  
+          *(OpenPLi • OpenATV • EGAMI • VTi • BlackHole • Pure2 • DreamOS)*
+
+          [🌐 الموقع الرسمي](https://mizouh1984.github.io/SatMaster-Pro-mizou1984/) • [📥 تحميل مباشر v${VERSION} (.ipk)](${VERSIONED_URL}) • [🏪 متجر E2Store](https://mizouh1984.github.io/)
+
+          </div>
+
+          ---
+
+          ## ⚡ التثبيت السريع | Quick Install
+
+          انسخ هذا الأمر والصقه في التيرمينال (**Telnet / SSH**):
+
+          \`\`\`sh
+          wget --no-check-certificate -qO- https://raw.githubusercontent.com/${REPO}/main/install.sh | sh
+          \`\`\`
+
+          **أو التثبيت المباشر لحزمة IPK (v${VERSION}):**
+          \`\`\`sh
+          opkg update && opkg install --force-overwrite ${VERSIONED_URL}
+          \`\`\`
+
+          ---
+
+          ## ✨ مميزات الإصدار v${VERSION} | What's New
+
+          * **📂 مفضلات مستقلة لكل قمر (Per-Satellite Favorites):** فرز وتنظيم المفضلات تلقائياً لكل قمر (\`Nilesat\`, \`Hotbird\`, \`Astra\`...) مع باقات الرياضة والأفلام والفيدز و\`★ New Finds\`.
+          * **🌍 مزامنة الأقمار العالمية (Global Satellites Sync):** تحديث قائمة الأقمار والترددات العالمية بالكامل إلى \`/etc/tuxbox/satellites.xml\` بنقرة واحدة.
+          * **📡 التقاط كامل الترددات (Full Transponder Lock):** كشف دقيق لأنظمة \`DVB-S / DVB-S2 / S2X\` و\`QPSK / 8PSK\` دون تخطي أي تردد.
+          * **🤖 البحث الذكي المباشر (AI Smart Discovery):** تحديث الترددات والمسح الفوري للقنوات وحفظها في \`lamedb\`.
+          * **🔄 النسخ الاحتياطي والتحديث OTA:** حفظ واستعادة القنوات والمفضلات، والتحديث التلقائي عبر GitHub و**E2Store**.
+
+          ---
+
+          <div align="center">
+          Developed by <b>mizouh1984 (Hamza Alia)</b>
+          </div>
+          EOF
+
+      - name: Commit version.json & README.md
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
-          git add version.json
+          git add version.json README.md
           if ! git diff --staged --quiet; then
-            git commit -m "chore: update version.json to v${{ steps.meta.outputs.version }}"
+            git commit -m "chore: auto-update version.json and README.md to v${{ steps.meta.outputs.version }}"
             git push
           fi
 
@@ -95,7 +149,7 @@ jobs:
             - **Full HD 1920x1080** Enigma2 Satellite Blind Scan & Per-Satellite Bouquet Suite.
             - **Direct Telnet Install:**
               ```sh
-              wget -qO- [https://raw.githubusercontent.com/$](https://raw.githubusercontent.com/$){{ github.repository }}/main/install.sh | sh
+              wget --no-check-certificate -qO- [https://raw.githubusercontent.com/$](https://raw.githubusercontent.com/$){{ github.repository }}/main/install.sh | sh
               ```
           files: dist/*.ipk
           generate_release_notes: true
