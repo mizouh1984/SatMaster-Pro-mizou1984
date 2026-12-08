@@ -36,10 +36,8 @@ from .BlindScanEngine import BlindScanConfig, BlindScanEngine
 from .BouquetManager import BouquetManager
 from .SatelliteManager import SatelliteManager
 from .BackupRestore import BackupRestoreManager
-from .OTAUpdater import OTAUpdater
+from .OTAUpdater import OTAUpdater, GitHubStoreManager
 from .TransponderAIUpdater import TransponderAIUpdater, BUILTIN_SATELLITE_CATALOG_NAMES, normalize_orb_pos
-
-DEFAULT_GITHUB_REPO = "mizouh1984/SatMaster-Pro-mizou1984"
 
 config.plugins.satmasterpro = ConfigSubsection()
 config.plugins.satmasterpro.language = ConfigSelection(
@@ -87,16 +85,8 @@ config.plugins.satmasterpro.sort_mode = ConfigSelection(
     choices=[("hd_first", "4K / HD First"), ("fta_first", "FTA First"), ("alphabetical", "A - Z")],
 )
 config.plugins.satmasterpro.github_repo = ConfigText(
-    default=e2str(DEFAULT_GITHUB_REPO), fixed_size=False
+    default=e2str("satmaster-team/enigma2-satmasterpro"), fixed_size=False
 )
-
-# Auto-migrate legacy repository setting if stored in /etc/enigma2/settings
-if not config.plugins.satmasterpro.github_repo.value or "satmaster-team" in config.plugins.satmasterpro.github_repo.value:
-    config.plugins.satmasterpro.github_repo.value = e2str(DEFAULT_GITHUB_REPO)
-    try:
-        config.plugins.satmasterpro.github_repo.save()
-    except Exception:
-        pass
 
 set_plugin_language(config.plugins.satmasterpro.language.value)
 
@@ -1409,6 +1399,189 @@ class SatMasterSettingsScreen(ConfigListScreen, Screen):
 
 
 # ---------------------------------------------------------------------------
+# 6B. E2STORE-STYLE GITHUB REPOSITORY STORE SCREEN (FULL HD 1920x1080)
+# ---------------------------------------------------------------------------
+class SatMasterAddGitHubRepoScreen(ConfigListScreen, Screen):
+    skin = """
+    <screen name="SatMasterAddGitHubRepoScreen" position="center,center" size="1280,620" backgroundColor="#070b14" title="Add GitHub Repository (E2Store)">
+        <eLabel position="0,0" size="1280,95" backgroundColor="#0f172a" zPosition="-1" />
+        <widget name="header" position="30,22" size="1220,50" font="Regular;34" foregroundColor="#38bdf8" backgroundColor="#0f172a" transparent="1" />
+        <widget name="config" position="40,120" size="1200,400" font="Regular;28" itemHeight="56" scrollbarMode="showOnDemand" />
+        <widget name="key_red" position="40,545" size="280,55" font="Regular;24" halign="center" valign="center" backgroundColor="#991b1b" foregroundColor="#ffffff" />
+        <widget name="key_green" position="350,545" size="340,55" font="Regular;24" halign="center" valign="center" backgroundColor="#166534" foregroundColor="#ffffff" />
+    </screen>
+    """
+
+    def __init__(self, session):
+        Screen.__init__(self, session)
+        self["header"] = Label(e2str("Add GitHub Repository (E2Store Style)"))
+        self["key_red"] = Label(e2str(_("Cancel")))
+        self["key_green"] = Label(e2str(_("Save")))
+        self.cfg_repo = ConfigText(default=e2str("mizouh1984/enigma2-satmasterpro"), fixed_size=False)
+        self.cfg_name = ConfigText(default=e2str("mizouh1984 Enigma2 Store"), fixed_size=False)
+        self.cfg_branch = ConfigSelection(default="main", choices=[("main", "main"), ("master", "master")])
+        self.cfg_category = ConfigSelection(
+            default="Plugins",
+            choices=[("Plugins", "Plugins"), ("Settings", "Settings"), ("Skins", "Skins"), ("Feeds", "Feeds")],
+        )
+        self.cfg_maintainer = ConfigText(default=e2str("mizouh1984"), fixed_size=False)
+        rows = [
+            getConfigListEntry(e2str("GitHub Repo (owner/repo or URL)"), self.cfg_repo),
+            getConfigListEntry(e2str("Store Display Name"), self.cfg_name),
+            getConfigListEntry(e2str("GitHub Branch"), self.cfg_branch),
+            getConfigListEntry(e2str("Package Category"), self.cfg_category),
+            getConfigListEntry(e2str("Maintainer / Author"), self.cfg_maintainer),
+        ]
+        ConfigListScreen.__init__(self, rows, session=session)
+        self["actions"] = ActionMap(["OkCancelActions", "ColorActions"], {"cancel": self._cancel, "red": self._cancel, "green": self._save, "ok": self._save}, -1)
+
+    def _cancel(self):
+        self.close(None)
+
+    def _save(self):
+        try:
+            entry = GitHubStoreManager().add_repo(
+                raw_repo=self.cfg_repo.value,
+                name=self.cfg_name.value,
+                branch=self.cfg_branch.value,
+                category=self.cfg_category.value,
+                maintainer=self.cfg_maintainer.value,
+            )
+            config.plugins.satmasterpro.github_repo.value = e2str(entry["repo"])
+            config.plugins.satmasterpro.github_repo.save()
+            self.close(entry)
+        except Exception as err:
+            self.session.open(MessageBox, e2str(str(err)), MessageBox.TYPE_ERROR)
+
+
+class SatMasterGitHubStoreScreen(Screen):
+    skin = """
+    <screen name="SatMasterGitHubStoreScreen" position="0,0" size="1920,1080" flags="wfNoBorder" backgroundColor="#070b14" title="SatMaster Pro mizou1984 - GitHub Store">
+        <eLabel position="0,0" size="1920,125" backgroundColor="#0f172a" zPosition="-1" />
+        <ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/SatMasterPro/plugin.png" position="48,18" size="180,90" alphatest="blend" />
+        <widget name="header" position="255,34" size="1580,55" font="Regular;38" foregroundColor="#38bdf8" backgroundColor="#0f172a" transparent="1" />
+        <eLabel position="48,155" size="1824,640" backgroundColor="#0f172a" zPosition="-1" />
+        <widget name="menu" position="75,180" size="1770,590" font="Regular;30" itemHeight="60" scrollbarMode="showOnDemand" backgroundColor="#0f172a" />
+        <widget name="details" position="48,815" size="1824,115" font="Regular;26" foregroundColor="#cbd5e1" backgroundColor="#111827" />
+        <widget name="key_red" position="48,965" size="430,70" font="Regular;28" halign="center" valign="center" backgroundColor="#991b1b" foregroundColor="#ffffff" />
+        <widget name="key_green" position="512,965" size="430,70" font="Regular;28" halign="center" valign="center" backgroundColor="#166534" foregroundColor="#ffffff" />
+        <widget name="key_yellow" position="976,965" size="430,70" font="Regular;28" halign="center" valign="center" backgroundColor="#854d0e" foregroundColor="#ffffff" />
+        <widget name="key_blue" position="1440,965" size="432,70" font="Regular;28" halign="center" valign="center" backgroundColor="#1e40af" foregroundColor="#ffffff" />
+    </screen>
+    """
+    skin_hd = """
+    <screen name="SatMasterGitHubStoreScreen" position="center,center" size="1060,640" title="SatMaster Pro mizou1984 - GitHub Store">
+        <widget name="header" position="30,20" size="1000,40" font="Regular;26" foregroundColor="#38bdf8" />
+        <widget name="menu" position="30,75" size="1000,370" font="Regular;22" itemHeight="44" scrollbarMode="showOnDemand" />
+        <widget name="details" position="30,455" size="1000,75" font="Regular;18" foregroundColor="#cbd5e1" />
+        <widget name="key_red" position="30,555" size="230,42" font="Regular;20" halign="center" valign="center" backgroundColor="#991b1b" foregroundColor="#ffffff" />
+        <widget name="key_green" position="280,555" size="230,42" font="Regular;20" halign="center" valign="center" backgroundColor="#166534" foregroundColor="#ffffff" />
+        <widget name="key_yellow" position="530,555" size="230,42" font="Regular;20" halign="center" valign="center" backgroundColor="#854d0e" foregroundColor="#ffffff" />
+        <widget name="key_blue" position="780,555" size="250,42" font="Regular;20" halign="center" valign="center" backgroundColor="#1e40af" foregroundColor="#ffffff" />
+    </screen>
+    """
+
+    def __init__(self, session):
+        if get_screen_resolution()[0] < 1600:
+            self.skin = self.skin_hd
+        Screen.__init__(self, session)
+        self.store = GitHubStoreManager()
+        self.repos = []
+        self["header"] = Label(e2str("SatMaster Pro mizou1984 — " + _("GitHub Store & Add Repo (E2Store)")))
+        self["menu"] = MenuList([])
+        self["details"] = Label("")
+        self["key_red"] = Label(e2str(_("Delete")))
+        self["key_green"] = Label(e2str("Add GitHub Repo"))
+        self["key_yellow"] = Label(e2str("Check Store OTA"))
+        self["key_blue"] = Label(e2str(_("Exit")))
+
+        self._refresh()
+        self["actions"] = ActionMap(
+            ["OkCancelActions", "ColorActions"],
+            {
+                "ok": self.activate_selected,
+                "green": self.add_repo_dialog,
+                "yellow": self.check_selected_store,
+                "red": self.delete_selected,
+                "blue": self.close,
+                "cancel": self.close,
+            },
+            -1,
+        )
+        self["menu"].onSelectionChanged.append(self._update_details)
+
+    def _refresh(self):
+        self.repos = self.store.load_repos()
+        active_repo = str(config.plugins.satmasterpro.github_repo.value)
+        items = []
+        for r in self.repos:
+            mark = "[ACTIVE] " if r.get("repo") == active_repo else ""
+            items.append(e2str("{0}{1}  ({2} · {3})".format(mark, r.get("name", r.get("repo")), r.get("repo"), r.get("category", "Plugins"))))
+        self["menu"].setList(items)
+        self._update_details()
+
+    def _update_details(self):
+        idx = self["menu"].getSelectionIndex()
+        if 0 <= idx < len(self.repos):
+            r = self.repos[idx]
+            self["details"].setText(e2str(
+                "Repo: github.com/{0} | Branch: {1} | Maintainer: {2}\nPress OK to set active OTA repo, Green to add a new GitHub repo, Yellow to check e2store.json / Releases.".format(
+                    r.get("repo", ""), r.get("branch", "main"), r.get("maintainer", "mizouh1984")
+                )
+            ))
+
+    def activate_selected(self):
+        idx = self["menu"].getSelectionIndex()
+        if 0 <= idx < len(self.repos):
+            r = self.repos[idx]
+            config.plugins.satmasterpro.github_repo.value = e2str(r["repo"])
+            config.plugins.satmasterpro.github_repo.save()
+            self._refresh()
+            self.session.open(MessageBox, e2str("Active GitHub OTA Repository set to:\n{0}".format(r["repo"])), MessageBox.TYPE_INFO)
+
+    def add_repo_dialog(self):
+        self.session.openWithCallback(self._on_repo_added, SatMasterAddGitHubRepoScreen)
+
+    def _on_repo_added(self, entry=None):
+        if entry:
+            self._refresh()
+
+    def check_selected_store(self):
+        idx = self["menu"].getSelectionIndex()
+        if 0 <= idx < len(self.repos):
+            r = self.repos[idx]
+            manifest = self.store.fetch_e2store_manifest(r.get("repo", ""), r.get("branch", "main"))
+            if manifest and manifest.get("packages"):
+                pkg = manifest["packages"][0]
+                msg = "E2Store Feed Found ({0}):\nPackage: {1} v{2}\nURL: {3}".format(
+                    manifest.get("store_name", r["repo"]),
+                    pkg.get("name", "Plugin"),
+                    pkg.get("version", "?"),
+                    pkg.get("download_url", ""),
+                )
+                self.session.open(MessageBox, e2str(msg), MessageBox.TYPE_INFO)
+            else:
+                info = OTAUpdater(
+                    repo=r.get("repo", ""),
+                    current_version=PLUGIN_VERSION,
+                    fallback_url=config.plugins.satmasterpro.ai_feed_url.value,
+                ).check_for_updates()
+                self.session.open(
+                    MessageBox,
+                    e2str("Store Repo: {0}\nLatest Version: v{1} ({2})".format(
+                        r.get("repo", ""), info.get("latest_version", PLUGIN_VERSION), info.get("source", "ota")
+                    )),
+                    MessageBox.TYPE_INFO,
+                )
+
+    def delete_selected(self):
+        idx = self["menu"].getSelectionIndex()
+        if 0 <= idx < len(self.repos):
+            self.store.remove_repo(self.repos[idx].get("repo", ""))
+            self._refresh()
+
+
+# ---------------------------------------------------------------------------
 # MAIN PLUGIN MENU SCREEN (FULL HD 1920x1080)
 # ---------------------------------------------------------------------------
 class SatMasterMainScreen(Screen):
@@ -1505,6 +1678,8 @@ class SatMasterMainScreen(Screen):
              "Configure Periodic Global Sync Interval (6h/12h/24h/Weekly), Auto-Scan New TPs, language (AR/FR/EN/DE/ES/TR), Zero-Junk, Smart Dedup & OTA."),
             ("ota_update", _("Check Online OTA Updates"),
              "Checks GitHub Releases for newer SatMaster Pro mizou1984 versions."),
+            ("github_store", _("GitHub Store & Add Repo (E2Store)"),
+             "Add and manage custom GitHub repositories (owner/repo) just like E2Store, inspect e2store.json manifests, and switch OTA sources."),
             ("diagnostics", _("24/7 Quick Help & Box Diagnostics"),
              "Shows receiver image, Python version, lamedb service count, and troubleshooting tips."),
         ]
@@ -1550,8 +1725,8 @@ class SatMasterMainScreen(Screen):
             bm = BouquetManager()
             res = bm.auto_organize_all_bouquets(
                 sort_mode=config.plugins.satmasterpro.sort_mode.value,
-                zero_junk=bool(self.cfg_zero_junk.value) if hasattr(self, "cfg_zero_junk") else bool(config.plugins.satmasterpro.zero_junk.value),
-                smart_dedup=bool(self.cfg_smart_dedup.value) if hasattr(self, "cfg_smart_dedup") else bool(config.plugins.satmasterpro.smart_dedup.value),
+                zero_junk=bool(config.plugins.satmasterpro.zero_junk.value),
+                smart_dedup=bool(config.plugins.satmasterpro.smart_dedup.value),
                 keep_dup_backup=bool(config.plugins.satmasterpro.keep_dup_backup.value),
                 per_satellite=bool(config.plugins.satmasterpro.bouquets_per_sat.value),
             )
@@ -1579,6 +1754,8 @@ class SatMasterMainScreen(Screen):
             self.session.openWithCallback(self._on_settings_closed, SatMasterSettingsScreen)
         elif action == "ota_update":
             self.check_ota_now()
+        elif action == "github_store":
+            self.session.open(SatMasterGitHubStoreScreen)
         elif action == "diagnostics":
             self.show_diagnostics()
 
@@ -1810,7 +1987,7 @@ class SatMasterMainScreen(Screen):
 
     def check_ota_now(self):
         try:
-            repo = config.plugins.satmasterpro.github_repo.value or DEFAULT_GITHUB_REPO
+            repo = config.plugins.satmasterpro.github_repo.value
             fb_url = config.plugins.satmasterpro.ai_feed_url.value
             info = OTAUpdater(repo=repo, current_version=PLUGIN_VERSION, fallback_url=fb_url).check_for_updates()
             if info.get("update_available"):
@@ -1851,7 +2028,7 @@ class SatMasterMainScreen(Screen):
         if not confirmed or not info:
             return
         ok, detail = OTAUpdater(
-            repo=config.plugins.satmasterpro.github_repo.value or DEFAULT_GITHUB_REPO,
+            repo=config.plugins.satmasterpro.github_repo.value,
             current_version=PLUGIN_VERSION,
             fallback_url=config.plugins.satmasterpro.ai_feed_url.value,
         ).install_ipk_from_url(info.get("ipk_url", ""))
@@ -1946,7 +2123,7 @@ def auto_start_ota_check(reason, **kwargs):
         def _check():
             if config.plugins.satmasterpro.auto_ota.value:
                 try:
-                    repo = config.plugins.satmasterpro.github_repo.value or DEFAULT_GITHUB_REPO
+                    repo = config.plugins.satmasterpro.github_repo.value
                     fb_url = config.plugins.satmasterpro.ai_feed_url.value
                     info = OTAUpdater(repo=repo, current_version=PLUGIN_VERSION, fallback_url=fb_url).check_for_updates()
                     if info.get("update_available"):

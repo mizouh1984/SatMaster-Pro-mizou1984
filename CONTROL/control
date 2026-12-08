@@ -5,5 +5,6 @@ Section: extra
 Priority: optional
 Maintainer: mizouh1984 <support@satmasterpro.org>
 Homepage: https://github.com/satmaster-team/enigma2-satmasterpro
-Description: SatMaster Pro mizou1984 v3.1.0 - Full HD Blind Scan, Blue Button Auto OTA Update, Per-Satellite Favorite Bouquets, Global Satellite Sync & Live Feeds Hunter for Enigma2
+Source: https://github.com/satmaster-team/enigma2-satmasterpro
+Description: Official Full HD Blind Scan, Per-Satellite Bouquets, Live Feeds Hunter & OTA IPK releases.
 Depends: enigma2

@@ -1,10 +1,11 @@
 # -*- coding: utf-8 -*-
 """
 OTAUpdater.py
-Checks GitHub Releases & version.json for newer SatMaster Pro versions,
-compares semver tags, and downloads + installs verified .ipk releases.
+Checks GitHub Releases for newer SatMaster Pro versions, compares semver tags,
+and downloads + installs verified .ipk releases over the internet.
 """
 from __future__ import print_function, unicode_literals
+import json
 import os
 import re
 import sys
@@ -14,9 +15,6 @@ if sys.version_info[0] >= 3:
     from urllib.parse import quote as url_quote
 else:
     from urllib import quote as url_quote
-
-DEFAULT_REPO = "mizouh1984/SatMaster-Pro-mizou1984"
-DEFAULT_PUBLIC_OTA_URL = "https://ais-pre-5htvjpj7ikbwbpve3n2yai-301137660676.europe-west3.run.app/api/ota/check"
 
 
 def parse_semver(version_str):
@@ -36,12 +34,12 @@ def is_newer_version(latest_ver, current_ver):
     return parse_semver(latest_ver) > parse_semver(current_ver)
 
 
+DEFAULT_PUBLIC_OTA_URL = "https://ais-pre-5htvjpj7ikbwbpve3n2yai-301137660676.europe-west3.run.app/api/ota/check"
+
+
 class OTAUpdater(object):
-    def __init__(self, repo=DEFAULT_REPO, current_version="3.1.0", fallback_url=""):
-        cleaned_repo = (repo or DEFAULT_REPO).strip()
-        if not cleaned_repo or "satmaster-team" in cleaned_repo:
-            cleaned_repo = DEFAULT_REPO
-        self.repo = cleaned_repo
+    def __init__(self, repo="satmaster-team/enigma2-satmasterpro", current_version="3.1.0", fallback_url=""):
+        self.repo = (repo or "satmaster-team/enigma2-satmasterpro").strip()
         self.current_version = current_version
         self.fallback_url = (fallback_url or "").strip()
 
@@ -69,32 +67,12 @@ class OTAUpdater(object):
         return urls
 
     def _http_get_text(self, url, timeout=8):
-        req = Request(url, headers={"User-Agent": "SatMasterPro-Enigma2/{0}".format(self.current_version)})
+        req = Request(url, headers={"User-Agent": "SatMasterPro-Enigma2/3.1.0"})
         resp = urlopen(req, timeout=timeout)
         raw = resp.read()
         if isinstance(raw, bytes):
             raw = raw.decode("utf-8", errors="replace")
         return raw
-
-    def _try_github_version_json(self):
-        for branch in ("main", "master"):
-            ver_url = "https://raw.githubusercontent.com/{0}/{1}/version.json".format(self.repo, branch)
-            try:
-                data = http_get_json(ver_url, timeout=6)
-                if isinstance(data, dict) and data.get("version"):
-                    ver = str(data.get("version", self.current_version)).lstrip("vV")
-                    ipk_url = data.get("ipk_url") or data.get("latest_url") or data.get("url") or ""
-                    return {
-                        "update_available": is_newer_version(ver, self.current_version),
-                        "latest_version": ver,
-                        "changelog": data.get("changelog", "") or "SatMaster Pro mizou1984 v{0}".format(ver),
-                        "ipk_url": ipk_url,
-                        "source": "github-version-json",
-                        "repo_not_found": False,
-                    }
-            except Exception:
-                pass
-        return None
 
     def _try_github_tags(self):
         tags_url = "https://api.github.com/repos/{0}/tags".format(self.repo)
@@ -107,7 +85,7 @@ class OTAUpdater(object):
                 "update_available": is_newer_version(tag_name, self.current_version),
                 "latest_version": ver,
                 "changelog": "GitHub tag {0} found for {1}.".format(tag_name, self.repo),
-                "ipk_url": "https://github.com/{0}/releases/latest/download/enigma2-plugin-extensions-satmasterpro_latest_all.ipk".format(self.repo),
+                "ipk_url": "",
                 "source": "github-tags",
                 "repo_not_found": False,
             }
@@ -127,7 +105,7 @@ class OTAUpdater(object):
                         "update_available": is_newer_version(ver, self.current_version),
                         "latest_version": ver,
                         "changelog": "Synced version metadata from GitHub branch '{0}'.".format(branch),
-                        "ipk_url": "https://github.com/{0}/releases/latest/download/enigma2-plugin-extensions-satmasterpro_latest_all.ipk".format(self.repo),
+                        "ipk_url": "",
                         "source": "github-branch",
                         "repo_not_found": False,
                     }
@@ -143,10 +121,32 @@ class OTAUpdater(object):
                         "update_available": is_newer_version(ver, self.current_version),
                         "latest_version": ver,
                         "changelog": "Synced control manifest from GitHub branch '{0}'.".format(branch),
-                        "ipk_url": "https://github.com/{0}/releases/latest/download/enigma2-plugin-extensions-satmasterpro_latest_all.ipk".format(self.repo),
+                        "ipk_url": "",
                         "source": "github-branch",
                         "repo_not_found": False,
                     }
+            except Exception:
+                pass
+        return None
+
+    def _try_github_e2store_manifest(self):
+        for branch in ("main", "master"):
+            manifest_url = "https://raw.githubusercontent.com/{0}/{1}/e2store.json".format(self.repo, branch)
+            try:
+                data = http_get_json(manifest_url, timeout=6)
+                if isinstance(data, dict) and isinstance(data.get("packages"), list) and data["packages"]:
+                    pkg = data["packages"][0]
+                    ver = str(pkg.get("version", self.current_version)).lstrip("vV")
+                    return {
+                        "update_available": is_newer_version(ver, self.current_version),
+                        "latest_version": ver,
+                        "changelog": pkg.get("changelog", "") or data.get("store_name", ""),
+                        "ipk_url": pkg.get("download_url", ""),
+                        "source": "github-e2store",
+                        "repo_not_found": False,
+                    }
+            except HTTPError:
+                pass
             except Exception:
                 pass
         return None
@@ -181,15 +181,7 @@ class OTAUpdater(object):
         except Exception as err:
             last_net_err = str(err)
 
-        # 2. Direct version.json manifest on GitHub (main / master)
-        try:
-            vjson_res = self._try_github_version_json()
-            if vjson_res is not None:
-                return vjson_res
-        except Exception:
-            pass
-
-        # 3. GitHub Tags API
+        # 2. GitHub Tags API (handles repos with git tags but no Release object yet)
         try:
             tag_res = self._try_github_tags()
             if tag_res is not None:
@@ -200,7 +192,15 @@ class OTAUpdater(object):
         except Exception as err:
             last_net_err = last_net_err or str(err)
 
-        # 4. GitHub Raw Branch manifest (main / master)
+        # 3. GitHub E2Store JSON manifest (e2store.json)
+        try:
+            e2_res = self._try_github_e2store_manifest()
+            if e2_res is not None:
+                return e2_res
+        except Exception:
+            pass
+
+        # 3b. GitHub Raw Branch manifest (main / master)
         try:
             raw_res = self._try_github_raw_branch()
             if raw_res is not None:
@@ -208,7 +208,7 @@ class OTAUpdater(object):
         except Exception:
             pass
 
-        # 5. Live Public & App OTA endpoints fallback
+        # 4. Live Public & App OTA endpoints fallback (so every user can download OTA updates)
         for ota_url in self._derive_ota_fallback_urls():
             try:
                 fb = http_get_json(ota_url, timeout=8)
@@ -230,7 +230,7 @@ class OTAUpdater(object):
             except Exception as err:
                 last_net_err = last_net_err or str(err)
 
-        # 6. Graceful result if GitHub returned 404
+        # 5. Graceful result if GitHub returned 404 (no published Release on repo yet)
         if saw_404:
             return {
                 "update_available": False,
@@ -257,7 +257,7 @@ class OTAUpdater(object):
             return False, "Missing IPK download URL."
         tmp_ipk = "/tmp/satmasterpro_update.ipk"
         try:
-            req = Request(ipk_url, headers={"User-Agent": "SatMasterPro-Enigma2/{0}".format(self.current_version)})
+            req = Request(ipk_url, headers={"User-Agent": "SatMasterPro-Enigma2/3.1.0"})
             resp = urlopen(req, timeout=20)
             payload = resp.read()
             if not payload or len(payload) < 512 or not payload.startswith(b"!<arch>"):
@@ -270,3 +270,98 @@ class OTAUpdater(object):
             return False, "opkg returned exit code {0}. Check /tmp/satmaster_opkg.log.".format(rc)
         except Exception as err:
             return False, str(err)
+
+
+class GitHubStoreManager(object):
+    """
+    E2Store-compatible GitHub Repository Manager for Enigma2.
+    Stores custom GitHub repositories (owner/repo) in /etc/enigma2/satmaster_repos.json
+    and inspects e2store.json feeds + GitHub Releases directly from the receiver.
+    """
+    DEFAULT_REPOS = [
+        {
+            "name": "SatMaster Pro Official Store",
+            "repo": "satmaster-team/enigma2-satmasterpro",
+            "branch": "main",
+            "category": "Plugins",
+            "maintainer": "mizouh1984",
+        },
+        {
+            "name": "mizouh1984 Personal Enigma2 Repo",
+            "repo": "mizouh1984/enigma2-satmasterpro",
+            "branch": "main",
+            "category": "Plugins",
+            "maintainer": "mizouh1984",
+        },
+    ]
+
+    def __init__(self, repos_path="/etc/enigma2/satmaster_repos.json"):
+        self.repos_path = repos_path
+
+    @staticmethod
+    def parse_repo_input(raw_text):
+        txt = (raw_text or "").strip()
+        if not txt:
+            return ""
+        m = re.search(r"github.com/([a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+)", txt, re.I)
+        if m:
+            slug = m.group(1)
+        else:
+            slug = txt.strip("/")
+        if slug.endswith(".git"):
+            slug = slug[:-4]
+        if re.match(r"^[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+$", slug):
+            return slug
+        return ""
+
+    def load_repos(self):
+        if os.path.exists(self.repos_path):
+            try:
+                with open(self.repos_path, "rb") as f:
+                    data = json.loads(f.read().decode("utf-8", "replace"))
+                if isinstance(data, list) and data:
+                    return data
+            except Exception:
+                pass
+        return [dict(item) for item in self.DEFAULT_REPOS]
+
+    def save_repos(self, repos):
+        parent = os.path.dirname(self.repos_path)
+        if parent and not os.path.exists(parent):
+            os.makedirs(parent)
+        with open(self.repos_path, "wb") as f:
+            f.write(json.dumps(repos, indent=2).encode("utf-8"))
+
+    def add_repo(self, raw_repo, name="", branch="main", category="Plugins", maintainer="mizouh1984"):
+        slug = self.parse_repo_input(raw_repo)
+        if not slug:
+            raise ValueError("Invalid GitHub repository. Use 'owner/repo' or full github.com URL.")
+        repos = self.load_repos()
+        entry = {
+            "name": (name or slug).strip(),
+            "repo": slug,
+            "branch": (branch or "main").strip(),
+            "category": (category or "Plugins").strip(),
+            "maintainer": (maintainer or slug.split("/")[0]).strip(),
+        }
+        updated = [r for r in repos if r.get("repo", "").lower() != slug.lower()]
+        updated.insert(0, entry)
+        self.save_repos(updated)
+        return entry
+
+    def remove_repo(self, slug):
+        repos = [r for r in self.load_repos() if r.get("repo", "").lower() != (slug or "").lower()]
+        if not repos:
+            repos = [dict(item) for item in self.DEFAULT_REPOS]
+        self.save_repos(repos)
+        return repos
+
+    def fetch_e2store_manifest(self, slug, branch="main"):
+        url = "https://raw.githubusercontent.com/{0}/{1}/e2store.json".format(slug, branch or "main")
+        try:
+            data = http_get_json(url, timeout=8)
+            if isinstance(data, dict):
+                return data
+        except Exception:
+            pass
+        return None
