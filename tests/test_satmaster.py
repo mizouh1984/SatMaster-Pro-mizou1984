@@ -526,26 +526,13 @@ class TestSatMasterProSuite(unittest.TestCase):
         with open(installed_init, "rb") as rf:
             self.assertIn(b"3.3.0", rf.read())
 
-    def test_github_store_repo_manager_e2store_style(self):
-        from SatMasterPro.OTAUpdater import GitHubStoreManager
-        repos_file = os.path.join(self.tmp_dir, "satmaster_repos.json")
-        store = GitHubStoreManager(repos_path=repos_file)
-        self.assertEqual(store.parse_repo_input("https://github.com/mizouh1984/SatMaster-Pro-mizou1984.git"), "mizouh1984/SatMaster-Pro-mizou1984")
-        self.assertEqual(store.parse_repo_input("mizouh1984/my-feeds-repo"), "mizouh1984/my-feeds-repo")
-        self.assertEqual(store.parse_repo_input("invalid repo!"), "")
-
-        added = store.add_repo("https://github.com/mizouh1984/custom-store", name="Mizou Custom Store", branch="main", category="Skins", maintainer="mizouh1984")
-        self.assertEqual(added["repo"], "mizouh1984/custom-store")
-        loaded = store.load_repos()
-        self.assertEqual(loaded[0]["repo"], "mizouh1984/custom-store")
-        self.assertEqual(loaded[0]["category"], "Skins")
-        remaining = store.remove_repo("mizouh1984/custom-store")
-        self.assertFalse(any(r["repo"] == "mizouh1984/custom-store" for r in remaining))
-
+    def test_no_public_github_store_in_receiver_plugin(self):
         plugin_path = os.path.join(PLUGIN_ROOT, "SatMasterPro", "plugin.py")
         with open(plugin_path, "rb") as f:
             src = f.read().decode("utf-8", "replace")
-        self.assertIn("SatMasterGitHubStoreScreen", src)
+        self.assertNotIn("SatMasterGitHubStoreScreen", src)
+        self.assertNotIn("SatMasterAddGitHubRepoScreen", src)
+        self.assertNotIn('"github_store"', src)
 
 
 if __name__ == "__main__":
