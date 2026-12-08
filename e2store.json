@@ -9,15 +9,15 @@
     {
       "name": "SatMaster Pro mizou1984",
       "package": "enigma2-plugin-extensions-satmasterpro",
-      "version": "3.3.0",
+      "version": "3.5.0",
       "category": "Plugins",
       "architecture": "all",
       "maintainer": "mizouh1984",
       "description": "Official Full HD Blind Scan, Per-Satellite Bouquets, Live Feeds Hunter & OTA IPK releases.",
       "icon": "https://raw.githubusercontent.com/mizouh1984/SatMaster-Pro-mizou1984/main/usr/lib/enigma2/python/Plugins/Extensions/SatMasterPro/plugin.png",
-      "download_url": "https://github.com/mizouh1984/SatMaster-Pro-mizou1984/releases/download/v3.3.0/enigma2-plugin-extensions-satmasterpro_3.3.0_all.ipk",
+      "download_url": "https://github.com/mizouh1984/SatMaster-Pro-mizou1984/releases/download/v3.5.0/enigma2-plugin-extensions-satmasterpro_3.5.0_all.ipk",
       "install_script": "https://raw.githubusercontent.com/mizouh1984/SatMaster-Pro-mizou1984/main/install.sh",
-      "changelog": "v3.3.0: Auto OTA popup on plugin launch, opkg 65280 direct IPK fallback & GUI restart prompt, clean changelog, and auto GitHub Release on push."
+      "changelog": "v3.5.0: Auto OTA popup on plugin launch, opkg 65280 direct IPK fallback & GUI restart prompt, clean changelog, and auto GitHub Release on push."
     }
   ]
 }

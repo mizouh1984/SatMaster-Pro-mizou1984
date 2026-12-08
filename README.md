@@ -1,48 +1,59 @@
-<div align="center">
+# SatMaster Pro mizou1984 v3.5.0 — Enigma2 Satellite Blind Scan & Per-Satellite Bouquet Suite
 
-# 🛰️ SatMaster Pro mizou1984 v3.3.0
-### Enigma2 Satellite Blind Scan & Per-Satellite Bouquet Suite
+[![Enigma2 CI & IPK Release](https://github.com/mizouh1984/SatMaster-Pro-mizou1984/actions/workflows/release-ipk.yml/badge.svg)](https://github.com/mizouh1984/SatMaster-Pro-mizou1984/actions)
+![Version 3.5.0](https://img.shields.io/badge/Version-3.5.0-cyan)
+![Python 2.7 / 3.x](https://img.shields.io/badge/Python-2.7%20%7C%203.8%2B-blue)
+![License GPLv3](https://img.shields.io/badge/License-GPLv3-green)
 
-[![CI & Release](https://github.com/mizouh1984/SatMaster-Pro-mizou1984/actions/workflows/release.yml/badge.svg)](https://github.com/mizouh1984/SatMaster-Pro-mizou1984/actions)
-![Version](https://img.shields.io/badge/Version-3.3.0-00e5ff?style=flat-square)
-![Enigma2](https://img.shields.io/badge/Python-2.7%20%7C%203.x-blue?style=flat-square)
-![Skin](https://img.shields.io/badge/Skin-FHD%201920x1080-orange?style=flat-square)
-![License](https://img.shields.io/badge/License-GPLv3-green?style=flat-square)
-
-**بلوجن احترافي بواجهة Full HD لأجهزة Enigma2**  
-*(OpenPLi • OpenATV • EGAMI • VTi • BlackHole • Pure2 • DreamOS)*
-
-[🌐 الموقع الرسمي](https://mizouh1984.github.io/SatMaster-Pro-mizou1984/) • [📥 تحميل مباشر v3.3.0 (.ipk)](https://github.com/mizouh1984/SatMaster-Pro-mizou1984/releases/download/v3.3.0/enigma2-plugin-extensions-satmasterpro_3.3.0_all.ipk) • [🏪 متجر E2Store](https://mizouh1984.github.io/)
-
-</div>
+**SatMaster Pro mizou1984 v3.5.0** هو بلوجن احترافي حصري بواجهة Full HD 1920x1080 لأجهزة الاستقبال العاملة بنظام **Enigma2** (Egami, OpenATV, OpenPLi, VTi, BlackHole, Pure2, DreamOS).
 
 ---
 
-## ⚡ التثبيت السريع | Quick Install
+## ما الجديد في الإصدار الرسمي v3.5.0 | What's New in v3.5.0
 
-انسخ هذا الأمر والصقه في التيرمينال (**Telnet / SSH**):
+- **ظهور نافذة التحديث التلقائي فور دخول البلوجن**: بمجرد فتح SatMaster Pro يتم فحص التحديثات تلقائياً وتظهر نافذة التحميل والتثبيت مباشرة دون انتظار الضغط على الزر الأزرق.
+- **إصلاح خطأ opkg (65280) نهائياً + تثبيت بايثون مباشر**: تنظيف قفل opkg التلقائي، بناء حزم IPK بصيغة ustar متوافقة مع كافة صور Enigma2، وتفعيل مثبّت بايثون مدمج احتياطي مع اقتراح إعادة تشغيل واجهة Enigma2 فور التحديث.
+- **نصوص تحديث نظيفة بدون أكواد Markdown**: تنسيق إشعارات الإصدار في Enigma2 بشكل واضح ومقروء.
+- **إصدار تلقائي من GitHub عند كل تحديث**: بمجرد رفع الكود المعدّل إلى فرع `main` يقوم GitHub Actions تلقائياً ببناء ملف `.ipk` وإصدار Tag و GitHub Release جديد فوراً.
+- **أيقونة `mizouh1984` + مفضلات لكل قمر صناعي + مزامنة كافة الأقمار العالمية**.
 
+---
+
+## المميزات الفعلية على جهاز الاستقبال | Real Receiver Features
+
+1. **شاشة البحث والترددات الكاملة (`SatMasterBlindScanScreen`)**:
+   - اختيار التيونر الفعلي (`DVB-S/S2/S2X`) وكافة الأقمار الصناعية من إعدادات الطبق و`satellites.xml` والكتالوج العالمي.
+   - أوضاع بحث سريعة (`Global Live Web Sync ~1-2 min`, `Fast NIT`, `AI Smart Discovery`, `Live Feeds Hunter`, `Smart Gap Blind Sweep ~3-5 min`).
+   - تشغيل محرك البحث الحقيقي (`ServiceScan`) مع حفظ القنوات في `lamedb`.
+2. **منشئ المفضلات حسب كل قمر (`SatMasterBouquetBuilderScreen` & `SatMasterChannelPickerScreen`)**:
+   - قراءة جميع القنوات الفعلية من `/etc/enigma2/lamedb` و `lamedb5` وتحديد القمر من `namespace`.
+   - إنشاء باقات مفضلات مخصصة لكل قمر صناعي على حدة بالإضافة لباقات الرياضة والأفلام والفيدز (`BISS / 4:2:2`) و`★ New Finds`.
+3. **إدارة الأقمار الصناعية والترددات (`SatMasterSatelliteScreen`)**:
+   - تصفح وإضافة وحذف ومزامنة جميع الأقمار والترددات العالمية مباشرة داخل `/etc/tuxbox/satellites.xml` مع إمكانية فحص القمر مباشرة.
+4. **النسخ الاحتياطي والاستعادة (`SatMasterBackupScreen`)** و **التحديث التلقائي الفوري عند فتح البلوجن وبالزر الأزرق OTA**.
+
+---
+
+## التثبيت السريع | Quick Installation (v3.5.0)
+
+### 1. التثبيت المحلي من مجلد مضغوط على الهارد (/hdd):
 ```sh
-wget --no-check-certificate -qO- https://raw.githubusercontent.com/mizouh1984/SatMaster-Pro-mizou1984/main/install.sh | sh
+sh /hdd/enigma2-satmasterpro-github-repo/install.sh
 ```
 
-**أو التثبيت المباشر لحزمة IPK (v3.3.0):**
+### 2. التثبيت المباشر عبر GitHub أو متجر E2Store:
 ```sh
-opkg update && opkg install --force-overwrite https://github.com/mizouh1984/SatMaster-Pro-mizou1984/releases/download/v3.3.0/enigma2-plugin-extensions-satmasterpro_3.3.0_all.ipk
+wget -qO- https://raw.githubusercontent.com/mizouh1984/SatMaster-Pro-mizou1984/main/install.sh | sh
 ```
 
----
-
-## ✨ مميزات الإصدار v3.3.0 | What's New
-
-* **📂 مفضلات مستقلة لكل قمر (Per-Satellite Favorites):** فرز وتنظيم المفضلات تلقائياً لكل قمر (`Nilesat`, `Hotbird`, `Astra`...) مع باقات الرياضة والأفلام والفيدز و`★ New Finds`.
-* **🌍 مزامنة الأقمار العالمية (Global Satellites Sync):** تحديث قائمة الأقمار والترددات العالمية بالكامل إلى `/etc/tuxbox/satellites.xml` بنقرة واحدة.
-* **📡 التقاط كامل الترددات (Full Transponder Lock):** كشف دقيق لأنظمة `DVB-S / DVB-S2 / S2X` و`QPSK / 8PSK` دون تخطي أي تردد.
-* **🤖 البحث الذكي المباشر (AI Smart Discovery):** تحديث الترددات والمسح الفوري للقنوات وحفظها في `lamedb`.
-* **🔄 النسخ الاحتياطي والتحديث OTA:** حفظ واستعادة القنوات والمفضلات، والتحديث التلقائي عبر GitHub و**E2Store**.
+- **رابط متجر E2Store JSON Feed**:
+  `https://raw.githubusercontent.com/mizouh1984/SatMaster-Pro-mizou1984/main/e2store.json`
 
 ---
 
-<div align="center">
-Developed by <b>mizouh1984 (Hamza Alia)</b>
-</div>
+## إطلاق التحديثات التلقائية على GitHub | Automatic GitHub Releases
+
+1. **عند الرفع الأول (Initial Upload)**: ارفع كل ملفات الحزمة الموجودة داخل الـ ZIP كما هي (`README.md`, `e2store.json`, `LICENSE`, `.gitignore`, `CONTROL/`, `usr/`, `build_ipk.sh`, `install.sh`, `.github/workflows/release-ipk.yml`, `tests/`).
+2. **في كل تحديث جديد (On Every New Update)**:
+   - عدّل `PLUGIN_VERSION` داخل `usr/lib/enigma2/python/Plugins/Extensions/SatMasterPro/__init__.py` (مثلاً إلى `3.6.0`) وأي ملفات بايثون عدلتها.
+   - ارفع التغييرات إلى فرع `main` على GitHub؛ وسيقوم ملف `.github/workflows/release-ipk.yml` تلقائياً بمزامنة `CONTROL/control` و`e2store.json`، وبناء حزمة `.ipk`، وإنشاء Tag و **GitHub Release** رسمي يصل فوراً للجميع عبر OTA!

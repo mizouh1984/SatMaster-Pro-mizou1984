@@ -176,7 +176,7 @@ DEFAULT_PUBLIC_OTA_URL = "https://ais-pre-5htvjpj7ikbwbpve3n2yai-301137660676.eu
 
 
 class OTAUpdater(object):
-    def __init__(self, repo="mizouh1984/SatMaster-Pro-mizou1984", current_version="3.3.0", fallback_url=""):
+    def __init__(self, repo="mizouh1984/SatMaster-Pro-mizou1984", current_version="3.5.0", fallback_url=""):
         self.repo = (repo or "mizouh1984/SatMaster-Pro-mizou1984").strip()
         self.current_version = current_version
         self.fallback_url = (fallback_url or "").strip()
@@ -205,7 +205,7 @@ class OTAUpdater(object):
         return urls
 
     def _http_get_text(self, url, timeout=8):
-        req = Request(url, headers={"User-Agent": "SatMasterPro-Enigma2/3.3.0"})
+        req = Request(url, headers={"User-Agent": "SatMasterPro-Enigma2/3.5.0"})
         resp = urlopen(req, timeout=timeout)
         raw = resp.read()
         if isinstance(raw, bytes):
@@ -395,7 +395,7 @@ class OTAUpdater(object):
             return False, "Missing IPK download URL."
         tmp_ipk = "/tmp/satmasterpro_update.ipk"
         try:
-            req = Request(ipk_url, headers={"User-Agent": "SatMasterPro-Enigma2/3.3.0"})
+            req = Request(ipk_url, headers={"User-Agent": "SatMasterPro-Enigma2/3.5.0"})
             resp = urlopen(req, timeout=25)
             payload = resp.read()
             if not payload or len(payload) < 512 or not payload.startswith(b"!<arch>"):

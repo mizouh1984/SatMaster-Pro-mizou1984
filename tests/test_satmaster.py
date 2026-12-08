@@ -411,7 +411,7 @@ class TestSatMasterProSuite(unittest.TestCase):
 
     def test_per_satellite_bouquets_and_global_catalog_sync_v3(self):
         from SatMasterPro import PLUGIN_VERSION
-        self.assertEqual(PLUGIN_VERSION, "3.3.0")
+        self.assertEqual(PLUGIN_VERSION, "3.5.0")
 
         xml_path = os.path.join(self.tmp_dir, "satellites.xml")
         sm = SatelliteManager(xml_path=xml_path)
@@ -455,24 +455,24 @@ class TestSatMasterProSuite(unittest.TestCase):
 
             ota_mod.http_get_json = _raise_404
             ota_mod.OTAUpdater._try_github_raw_branch = lambda self: None
-            updater = ota_mod.OTAUpdater(repo="mizou1984/unreleased-repo", current_version="3.3.0", fallback_url="")
+            updater = ota_mod.OTAUpdater(repo="mizou1984/unreleased-repo", current_version="3.5.0", fallback_url="")
             res = updater.check_for_updates()
             self.assertFalse(res["update_available"])
             self.assertTrue(res["repo_not_found"])
-            self.assertEqual(res["latest_version"], "3.3.0")
+            self.assertEqual(res["latest_version"], "3.5.0")
 
             # Also verify tags fallback detects newer tag when /releases/latest returns 404
             def _releases_404_tags_ok(url, timeout=8):
                 if url.endswith("/releases/latest"):
                     raise HTTPError(url, 404, "Not Found", {}, None)
                 if url.endswith("/tags"):
-                    return [{"name": "v3.4.0"}]
+                    return [{"name": "v3.6.0"}]
                 return {}
 
             ota_mod.http_get_json = _releases_404_tags_ok
             res_tag = updater.check_for_updates()
             self.assertTrue(res_tag["update_available"])
-            self.assertEqual(res_tag["latest_version"], "3.4.0")
+            self.assertEqual(res_tag["latest_version"], "3.6.0")
             self.assertEqual(res_tag["source"], "github-tags")
         finally:
             ota_mod.http_get_json = orig_get
@@ -492,16 +492,16 @@ class TestSatMasterProSuite(unittest.TestCase):
         import tarfile
         from SatMasterPro.OTAUpdater import clean_ota_changelog, extract_ipk_data_to_root
 
-        dirty = "### SatMaster Pro v3.3.0\n- **Full HD** update\n```sh\nwget [link](https://example.com)\n```\n- Clean line"
+        dirty = "### SatMaster Pro v3.5.0\n- **Full HD** update\n```sh\nwget [link](https://example.com)\n```\n- Clean line"
         cleaned = clean_ota_changelog(dirty)
         self.assertNotIn("###", cleaned)
         self.assertNotIn("**", cleaned)
         self.assertNotIn("```", cleaned)
-        self.assertIn("SatMaster Pro v3.3.0", cleaned)
+        self.assertIn("SatMaster Pro v3.5.0", cleaned)
 
         tar_buf = io.BytesIO()
         with tarfile.open(fileobj=tar_buf, mode="w:gz") as tf:
-            payload_py = b"# v3.3.0\nPLUGIN_VERSION = '3.3.0'\n"
+            payload_py = b"# v3.5.0\nPLUGIN_VERSION = '3.5.0'\n"
             ti = tarfile.TarInfo("./usr/lib/enigma2/python/Plugins/Extensions/SatMasterPro/__init__.py")
             ti.size = len(payload_py)
             ti.mode = 0o755
@@ -524,7 +524,7 @@ class TestSatMasterProSuite(unittest.TestCase):
         self.assertFalse(os.path.exists(stale_cache))
         installed_init = os.path.join(self.tmp_dir, "usr", "lib", "enigma2", "python", "Plugins", "Extensions", "SatMasterPro", "__init__.py")
         with open(installed_init, "rb") as rf:
-            self.assertIn(b"3.3.0", rf.read())
+            self.assertIn(b"3.5.0", rf.read())
 
     def test_no_public_github_store_in_receiver_plugin(self):
         plugin_path = os.path.join(PLUGIN_ROOT, "SatMasterPro", "plugin.py")
