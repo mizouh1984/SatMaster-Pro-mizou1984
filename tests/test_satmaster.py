@@ -443,6 +443,41 @@ class TestSatMasterProSuite(unittest.TestCase):
         self.assertTrue(any("nilesat_7_0w" in f for f in org["written_files"]))
         self.assertTrue(any("express_80_80_0e" in f for f in org["written_files"]))
 
+    def test_ota_404_falls_back_gracefully_without_crashing(self):
+        from SatMasterPro import OTAUpdater as ota_mod
+        from SatMasterPro.CompatLayer import HTTPError
+
+        orig_get = ota_mod.http_get_json
+        orig_raw = ota_mod.OTAUpdater._try_github_raw_branch
+        try:
+            def _raise_404(url, timeout=8):
+                raise HTTPError(url, 404, "Not Found", {}, None)
+
+            ota_mod.http_get_json = _raise_404
+            ota_mod.OTAUpdater._try_github_raw_branch = lambda self: None
+            updater = ota_mod.OTAUpdater(repo="mizou1984/unreleased-repo", current_version="3.0.0", fallback_url="")
+            res = updater.check_for_updates()
+            self.assertFalse(res["update_available"])
+            self.assertTrue(res["repo_not_found"])
+            self.assertEqual(res["latest_version"], "3.0.0")
+
+            # Also verify tags fallback detects newer tag when /releases/latest returns 404
+            def _releases_404_tags_ok(url, timeout=8):
+                if url.endswith("/releases/latest"):
+                    raise HTTPError(url, 404, "Not Found", {}, None)
+                if url.endswith("/tags"):
+                    return [{"name": "v3.1.0"}]
+                return {}
+
+            ota_mod.http_get_json = _releases_404_tags_ok
+            res_tag = updater.check_for_updates()
+            self.assertTrue(res_tag["update_available"])
+            self.assertEqual(res_tag["latest_version"], "3.1.0")
+            self.assertEqual(res_tag["source"], "github-tags")
+        finally:
+            ota_mod.http_get_json = orig_get
+            ota_mod.OTAUpdater._try_github_raw_branch = orig_raw
+
 
 if __name__ == "__main__":
     unittest.main()

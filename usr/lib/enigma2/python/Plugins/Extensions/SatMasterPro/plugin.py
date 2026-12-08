@@ -1801,13 +1801,50 @@ class SatMasterMainScreen(Screen):
     def check_ota_now(self):
         try:
             repo = config.plugins.satmasterpro.github_repo.value
-            info = OTAUpdater(repo=repo, current_version=PLUGIN_VERSION).check_for_updates()
-            if info["update_available"]:
-                self.session.open(MessageBox, e2str("New update {0} available on GitHub!".format(info["latest_version"])), MessageBox.TYPE_INFO)
+            fb_url = config.plugins.satmasterpro.ai_feed_url.value
+            info = OTAUpdater(repo=repo, current_version=PLUGIN_VERSION, fallback_url=fb_url).check_for_updates()
+            if info.get("update_available"):
+                self._pending_ota_info = info
+                ipk_url = info.get("ipk_url", "")
+                if ipk_url.endswith(".ipk"):
+                    msg = (
+                        "New SatMaster Pro mizou1984 update v{0} is available ({1})!\n\n"
+                        "{2}\n\nDownload and install update now?"
+                    ).format(info["latest_version"], info.get("source", "online"), (info.get("changelog") or "")[:240])
+                    self.session.openWithCallback(self._on_ota_install_confirmed, MessageBox, e2str(msg), MessageBox.TYPE_YESNO)
+                else:
+                    self.session.open(
+                        MessageBox,
+                        e2str("New update v{0} detected ({1})!\n\n{2}".format(
+                            info["latest_version"], info.get("source", "github"), (info.get("changelog") or "")[:300]
+                        )),
+                        MessageBox.TYPE_INFO,
+                    )
+            elif info.get("repo_not_found"):
+                msg = (
+                    "SatMaster Pro mizou1984 v{0} (Up to Date Locally)\n\n"
+                    "No GitHub Release is published yet at:\n"
+                    "github.com/{1}\n\n"
+                    "Push your package to GitHub and create release v{0}+ (or update 'GitHub OTA Repository' in Settings) to activate online OTA upgrades."
+                ).format(PLUGIN_VERSION, repo)
+                self.session.open(MessageBox, e2str(msg), MessageBox.TYPE_INFO)
+            elif info.get("network_error"):
+                self.session.open(MessageBox, e2str("OTA check could not connect: {0}".format(info["network_error"])), MessageBox.TYPE_ERROR)
             else:
                 self.session.open(MessageBox, e2str("You are running the latest version ({0}).".format(PLUGIN_VERSION)), MessageBox.TYPE_INFO)
         except Exception as err:
             self.session.open(MessageBox, e2str("OTA check failed: {0}".format(err)), MessageBox.TYPE_ERROR)
+
+    def _on_ota_install_confirmed(self, confirmed):
+        info = getattr(self, "_pending_ota_info", None)
+        self._pending_ota_info = None
+        if not confirmed or not info:
+            return
+        ok, detail = OTAUpdater(
+            repo=config.plugins.satmasterpro.github_repo.value,
+            current_version=PLUGIN_VERSION,
+        ).install_ipk_from_url(info.get("ipk_url", ""))
+        self.session.open(MessageBox, e2str(detail), MessageBox.TYPE_INFO if ok else MessageBox.TYPE_ERROR)
 
     def show_diagnostics(self):
         import sys
@@ -1899,7 +1936,8 @@ def auto_start_ota_check(reason, **kwargs):
             if config.plugins.satmasterpro.auto_ota.value:
                 try:
                     repo = config.plugins.satmasterpro.github_repo.value
-                    info = OTAUpdater(repo=repo, current_version=PLUGIN_VERSION).check_for_updates()
+                    fb_url = config.plugins.satmasterpro.ai_feed_url.value
+                    info = OTAUpdater(repo=repo, current_version=PLUGIN_VERSION, fallback_url=fb_url).check_for_updates()
                     if info.get("update_available"):
                         session.open(
                             MessageBox,

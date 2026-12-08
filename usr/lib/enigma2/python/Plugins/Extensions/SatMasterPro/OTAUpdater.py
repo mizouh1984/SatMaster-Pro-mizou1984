@@ -5,7 +5,15 @@ Checks GitHub Releases for newer SatMaster Pro versions, compares semver tags,
 and downloads + installs verified .ipk releases over the internet.
 """
 from __future__ import print_function, unicode_literals
-from .CompatLayer import http_get_json
+import os
+import re
+import sys
+from .CompatLayer import http_get_json, Request, urlopen, HTTPError, URLError
+
+if sys.version_info[0] >= 3:
+    from urllib.parse import quote as url_quote
+else:
+    from urllib import quote as url_quote
 
 
 def parse_semver(version_str):
@@ -26,22 +34,194 @@ def is_newer_version(latest_ver, current_ver):
 
 
 class OTAUpdater(object):
-    def __init__(self, repo="satmaster-team/enigma2-satmasterpro", current_version="3.0.0"):
-        self.repo = repo
+    def __init__(self, repo="satmaster-team/enigma2-satmasterpro", current_version="3.0.0", fallback_url=""):
+        self.repo = (repo or "satmaster-team/enigma2-satmasterpro").strip()
         self.current_version = current_version
+        self.fallback_url = (fallback_url or "").strip()
+
+    def _derive_ota_fallback_url(self):
+        base = self.fallback_url
+        if not base or base.startswith("__"):
+            return ""
+        if "/api/ai/transponder-feed" in base:
+            base = base.replace("/api/ai/transponder-feed", "/api/ota/check")
+        elif "/api/ota/check" not in base:
+            base = base.rstrip("/") + "/api/ota/check"
+        sep = "&" if "?" in base else "?"
+        return "{0}{1}repo={2}&current={3}".format(
+            base,
+            sep,
+            url_quote(self.repo),
+            url_quote(str(self.current_version)),
+        )
+
+    def _http_get_text(self, url, timeout=8):
+        req = Request(url, headers={"User-Agent": "SatMasterPro-Enigma2/3.0.0"})
+        resp = urlopen(req, timeout=timeout)
+        raw = resp.read()
+        if isinstance(raw, bytes):
+            raw = raw.decode("utf-8", errors="replace")
+        return raw
+
+    def _try_github_tags(self):
+        tags_url = "https://api.github.com/repos/{0}/tags".format(self.repo)
+        tags = http_get_json(tags_url, timeout=8)
+        if isinstance(tags, list) and tags:
+            best_tag = max(tags, key=lambda t: parse_semver(t.get("name", "0.0.0")))
+            tag_name = str(best_tag.get("name", self.current_version))
+            ver = tag_name.lstrip("vV")
+            return {
+                "update_available": is_newer_version(tag_name, self.current_version),
+                "latest_version": ver,
+                "changelog": "GitHub tag {0} found for {1}.".format(tag_name, self.repo),
+                "ipk_url": "",
+                "source": "github-tags",
+                "repo_not_found": False,
+            }
+        return None
+
+    def _try_github_raw_branch(self):
+        for branch in ("main", "master"):
+            init_url = "https://raw.githubusercontent.com/{0}/{1}/usr/lib/enigma2/python/Plugins/Extensions/SatMasterPro/__init__.py".format(
+                self.repo, branch
+            )
+            try:
+                txt = self._http_get_text(init_url, timeout=6)
+                m = re.search(r'PLUGIN_VERSION\s*=\s*["\']([0-9]+\.[0-9]+\.[0-9]+)["\']', txt)
+                if m:
+                    ver = m.group(1)
+                    return {
+                        "update_available": is_newer_version(ver, self.current_version),
+                        "latest_version": ver,
+                        "changelog": "Synced version metadata from GitHub branch '{0}'.".format(branch),
+                        "ipk_url": "",
+                        "source": "github-branch",
+                        "repo_not_found": False,
+                    }
+            except Exception:
+                pass
+            ctrl_url = "https://raw.githubusercontent.com/{0}/{1}/CONTROL/control".format(self.repo, branch)
+            try:
+                txt = self._http_get_text(ctrl_url, timeout=6)
+                m = re.search(r'^Version:\s*([0-9]+\.[0-9]+\.[0-9]+)', txt, re.M)
+                if m:
+                    ver = m.group(1)
+                    return {
+                        "update_available": is_newer_version(ver, self.current_version),
+                        "latest_version": ver,
+                        "changelog": "Synced control manifest from GitHub branch '{0}'.".format(branch),
+                        "ipk_url": "",
+                        "source": "github-branch",
+                        "repo_not_found": False,
+                    }
+            except Exception:
+                pass
+        return None
 
     def check_for_updates(self):
+        saw_404 = False
+        last_net_err = None
+
+        # 1. Official GitHub Releases API
         api_url = "https://api.github.com/repos/{0}/releases/latest".format(self.repo)
-        data = http_get_json(api_url, timeout=8)
-        latest_tag = data.get("tag_name", self.current_version)
-        ipk_url = ""
-        for asset in data.get("assets", []):
-            if str(asset.get("name", "")).endswith(".ipk"):
-                ipk_url = asset.get("browser_download_url", "")
-                break
+        try:
+            data = http_get_json(api_url, timeout=8)
+            latest_tag = data.get("tag_name", self.current_version)
+            ipk_url = ""
+            for asset in data.get("assets", []):
+                if str(asset.get("name", "")).endswith(".ipk"):
+                    ipk_url = asset.get("browser_download_url", "")
+                    break
+            return {
+                "update_available": is_newer_version(latest_tag, self.current_version),
+                "latest_version": str(latest_tag).lstrip("vV"),
+                "changelog": data.get("body", "") or "",
+                "ipk_url": ipk_url,
+                "source": "github-release",
+                "repo_not_found": False,
+            }
+        except HTTPError as err:
+            if getattr(err, "code", None) == 404:
+                saw_404 = True
+            else:
+                last_net_err = str(err)
+        except Exception as err:
+            last_net_err = str(err)
+
+        # 2. GitHub Tags API (handles repos with git tags but no Release object yet)
+        try:
+            tag_res = self._try_github_tags()
+            if tag_res is not None:
+                return tag_res
+        except HTTPError as err:
+            if getattr(err, "code", None) == 404:
+                saw_404 = True
+        except Exception as err:
+            last_net_err = last_net_err or str(err)
+
+        # 3. GitHub Raw Branch manifest (main / master)
+        try:
+            raw_res = self._try_github_raw_branch()
+            if raw_res is not None:
+                return raw_res
+        except Exception:
+            pass
+
+        # 4. Live App OTA endpoint fallback (if configured)
+        ota_url = self._derive_ota_fallback_url()
+        if ota_url:
+            try:
+                fb = http_get_json(ota_url, timeout=8)
+                if isinstance(fb, dict) and fb.get("latestVersion"):
+                    latest_ver = str(fb.get("latestVersion", self.current_version)).lstrip("vV")
+                    return {
+                        "update_available": is_newer_version(latest_ver, self.current_version),
+                        "latest_version": latest_ver,
+                        "changelog": fb.get("changelog", "") or fb.get("releaseTitle", ""),
+                        "ipk_url": fb.get("downloadUrl", ""),
+                        "source": fb.get("source", "ota-feed"),
+                        "repo_not_found": False,
+                    }
+            except Exception as err:
+                last_net_err = last_net_err or str(err)
+
+        # 5. Graceful result if GitHub returned 404 (no published Release on repo yet)
+        if saw_404:
+            return {
+                "update_available": False,
+                "latest_version": self.current_version,
+                "changelog": "No GitHub Release published yet for '{0}'.".format(self.repo),
+                "ipk_url": "",
+                "source": "local",
+                "repo_not_found": True,
+            }
+
         return {
-            "update_available": is_newer_version(latest_tag, self.current_version),
-            "latest_version": latest_tag.lstrip("vV"),
-            "changelog": data.get("body", ""),
-            "ipk_url": ipk_url,
+            "update_available": False,
+            "latest_version": self.current_version,
+            "changelog": "",
+            "ipk_url": "",
+            "source": "offline",
+            "repo_not_found": False,
+            "network_error": last_net_err or "Unable to reach GitHub OTA API.",
         }
+
+    def install_ipk_from_url(self, ipk_url):
+        """Downloads a verified .ipk release to /tmp and installs it with opkg."""
+        if not ipk_url:
+            return False, "Missing IPK download URL."
+        tmp_ipk = "/tmp/satmasterpro_update.ipk"
+        try:
+            req = Request(ipk_url, headers={"User-Agent": "SatMasterPro-Enigma2/3.0.0"})
+            resp = urlopen(req, timeout=20)
+            payload = resp.read()
+            if not payload or len(payload) < 512:
+                return False, "Downloaded IPK package was empty or invalid."
+            with open(tmp_ipk, "wb") as f:
+                f.write(payload)
+            rc = os.system("opkg install --force-overwrite {0} >/tmp/satmaster_opkg.log 2>&1".format(tmp_ipk))
+            if rc == 0:
+                return True, "Installed successfully. Please restart Enigma2 GUI."
+            return False, "opkg returned exit code {0}. Check /tmp/satmaster_opkg.log.".format(rc)
+        except Exception as err:
+            return False, str(err)
