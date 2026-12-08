@@ -368,7 +368,7 @@ class TransponderAIUpdater(object):
         if not xml_text:
             for src_label, url in GLOBAL_SATELLITES_XML_MIRRORS:
                 try:
-                    req = Request(url, headers={"User-Agent": "SatMasterPro-GlobalSync/3.0.0"})
+                    req = Request(url, headers={"User-Agent": "SatMasterPro-GlobalSync/3.1.0"})
                     resp = urlopen(req, timeout=12)
                     raw = resp.read()
                     if isinstance(raw, bytes):
@@ -483,7 +483,7 @@ class TransponderAIUpdater(object):
         pos_label = format_kingofsat_pos(orb_pos)
         url = "https://en.kingofsat.net/pos-{0}.php".format(pos_label)
         try:
-            req = Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; SatMasterPro/3.0.0)"})
+            req = Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; SatMasterPro/3.1.0)"})
             resp = urlopen(req, timeout=8)
             raw = resp.read()
             if isinstance(raw, bytes):

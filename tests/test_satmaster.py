@@ -411,7 +411,7 @@ class TestSatMasterProSuite(unittest.TestCase):
 
     def test_per_satellite_bouquets_and_global_catalog_sync_v3(self):
         from SatMasterPro import PLUGIN_VERSION
-        self.assertEqual(PLUGIN_VERSION, "3.0.0")
+        self.assertEqual(PLUGIN_VERSION, "3.1.0")
 
         xml_path = os.path.join(self.tmp_dir, "satellites.xml")
         sm = SatelliteManager(xml_path=xml_path)
@@ -455,28 +455,35 @@ class TestSatMasterProSuite(unittest.TestCase):
 
             ota_mod.http_get_json = _raise_404
             ota_mod.OTAUpdater._try_github_raw_branch = lambda self: None
-            updater = ota_mod.OTAUpdater(repo="mizou1984/unreleased-repo", current_version="3.0.0", fallback_url="")
+            updater = ota_mod.OTAUpdater(repo="mizou1984/unreleased-repo", current_version="3.1.0", fallback_url="")
             res = updater.check_for_updates()
             self.assertFalse(res["update_available"])
             self.assertTrue(res["repo_not_found"])
-            self.assertEqual(res["latest_version"], "3.0.0")
+            self.assertEqual(res["latest_version"], "3.1.0")
 
             # Also verify tags fallback detects newer tag when /releases/latest returns 404
             def _releases_404_tags_ok(url, timeout=8):
                 if url.endswith("/releases/latest"):
                     raise HTTPError(url, 404, "Not Found", {}, None)
                 if url.endswith("/tags"):
-                    return [{"name": "v3.1.0"}]
+                    return [{"name": "v3.2.0"}]
                 return {}
 
             ota_mod.http_get_json = _releases_404_tags_ok
             res_tag = updater.check_for_updates()
             self.assertTrue(res_tag["update_available"])
-            self.assertEqual(res_tag["latest_version"], "3.1.0")
+            self.assertEqual(res_tag["latest_version"], "3.2.0")
             self.assertEqual(res_tag["source"], "github-tags")
         finally:
             ota_mod.http_get_json = orig_get
             ota_mod.OTAUpdater._try_github_raw_branch = orig_raw
+
+    def test_blue_button_is_bound_to_ota_update(self):
+        plugin_path = os.path.join(PLUGIN_ROOT, "SatMasterPro", "plugin.py")
+        with open(plugin_path, "rb") as f:
+            src = f.read().decode("utf-8", "replace")
+        self.assertIn('"blue": self.check_ota_now', src)
+        self.assertIn('_("OTA Update")', src)
 
 
 if __name__ == "__main__":

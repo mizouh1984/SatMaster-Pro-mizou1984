@@ -33,20 +33,16 @@ def is_newer_version(latest_ver, current_ver):
     return parse_semver(latest_ver) > parse_semver(current_ver)
 
 
+DEFAULT_PUBLIC_OTA_URL = "https://ais-pre-5htvjpj7ikbwbpve3n2yai-301137660676.europe-west3.run.app/api/ota/check"
+
+
 class OTAUpdater(object):
-    def __init__(self, repo="satmaster-team/enigma2-satmasterpro", current_version="3.0.0", fallback_url=""):
+    def __init__(self, repo="satmaster-team/enigma2-satmasterpro", current_version="3.1.0", fallback_url=""):
         self.repo = (repo or "satmaster-team/enigma2-satmasterpro").strip()
         self.current_version = current_version
         self.fallback_url = (fallback_url or "").strip()
 
-    def _derive_ota_fallback_url(self):
-        base = self.fallback_url
-        if not base or base.startswith("__"):
-            return ""
-        if "/api/ai/transponder-feed" in base:
-            base = base.replace("/api/ai/transponder-feed", "/api/ota/check")
-        elif "/api/ota/check" not in base:
-            base = base.rstrip("/") + "/api/ota/check"
+    def _build_ota_url(self, base):
         sep = "&" if "?" in base else "?"
         return "{0}{1}repo={2}&current={3}".format(
             base,
@@ -55,8 +51,22 @@ class OTAUpdater(object):
             url_quote(str(self.current_version)),
         )
 
+    def _derive_ota_fallback_urls(self):
+        urls = []
+        base = self.fallback_url
+        if base and not base.startswith("__"):
+            if "/api/ai/transponder-feed" in base:
+                base = base.replace("/api/ai/transponder-feed", "/api/ota/check")
+            elif "/api/ota/check" not in base:
+                base = base.rstrip("/") + "/api/ota/check"
+            urls.append(self._build_ota_url(base))
+        pub_url = self._build_ota_url(DEFAULT_PUBLIC_OTA_URL)
+        if pub_url not in urls:
+            urls.append(pub_url)
+        return urls
+
     def _http_get_text(self, url, timeout=8):
-        req = Request(url, headers={"User-Agent": "SatMasterPro-Enigma2/3.0.0"})
+        req = Request(url, headers={"User-Agent": "SatMasterPro-Enigma2/3.1.0"})
         resp = urlopen(req, timeout=timeout)
         raw = resp.read()
         if isinstance(raw, bytes):
@@ -167,9 +177,8 @@ class OTAUpdater(object):
         except Exception:
             pass
 
-        # 4. Live App OTA endpoint fallback (if configured)
-        ota_url = self._derive_ota_fallback_url()
-        if ota_url:
+        # 4. Live Public & App OTA endpoints fallback (so every user can download OTA updates)
+        for ota_url in self._derive_ota_fallback_urls():
             try:
                 fb = http_get_json(ota_url, timeout=8)
                 if isinstance(fb, dict) and fb.get("latestVersion"):
@@ -182,6 +191,11 @@ class OTAUpdater(object):
                         "source": fb.get("source", "ota-feed"),
                         "repo_not_found": False,
                     }
+            except HTTPError as err:
+                if getattr(err, "code", None) == 404:
+                    saw_404 = True
+                else:
+                    last_net_err = last_net_err or str(err)
             except Exception as err:
                 last_net_err = last_net_err or str(err)
 
@@ -212,10 +226,10 @@ class OTAUpdater(object):
             return False, "Missing IPK download URL."
         tmp_ipk = "/tmp/satmasterpro_update.ipk"
         try:
-            req = Request(ipk_url, headers={"User-Agent": "SatMasterPro-Enigma2/3.0.0"})
+            req = Request(ipk_url, headers={"User-Agent": "SatMasterPro-Enigma2/3.1.0"})
             resp = urlopen(req, timeout=20)
             payload = resp.read()
-            if not payload or len(payload) < 512:
+            if not payload or len(payload) < 512 or not payload.startswith(b"!<arch>"):
                 return False, "Downloaded IPK package was empty or invalid."
             with open(tmp_ipk, "wb") as f:
                 f.write(payload)

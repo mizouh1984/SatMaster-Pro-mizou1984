@@ -80,7 +80,7 @@ def get_default_backup_dir():
 def http_get_json(url, timeout=8):
     """Performs a lightweight HTTP GET and returns decoded JSON dict."""
     import json
-    req = Request(url, headers={"User-Agent": "SatMasterPro-Enigma2/3.0.0"})
+    req = Request(url, headers={"User-Agent": "SatMasterPro-Enigma2/3.1.0"})
     resp = urlopen(req, timeout=timeout)
     raw = resp.read()
     if isinstance(raw, bytes):

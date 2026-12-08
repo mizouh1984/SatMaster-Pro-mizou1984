@@ -2,7 +2,7 @@
 from __future__ import print_function, unicode_literals
 import os
 
-PLUGIN_VERSION = "3.0.0"
+PLUGIN_VERSION = "3.1.0"
 PLUGIN_NAME = "SatMasterPro"
 PLUGIN_PATH = os.path.dirname(os.path.abspath(__file__))
 
@@ -21,6 +21,7 @@ TRANSLATIONS = {
         "Open": "فتح",
         "Quick Backup": "نسخة سريعة",
         "Help": "مساعدة",
+        "OTA Update": "تحديث OTA التلقائي",
         "Start Scan": "بدء البحث",
         "Create Bouquets": "إنشاء المفضلات",
         "Pick Channels": "اختيار القنوات",
@@ -66,6 +67,7 @@ TRANSLATIONS = {
         "Open": "Ouvrir",
         "Quick Backup": "Sauvegarde",
         "Help": "Aide",
+        "OTA Update": "MàJ OTA Auto",
         "Start Scan": "Lancer Scan",
         "Create Bouquets": "Créer Favoris",
         "Pick Channels": "Choisir Chaînes",
@@ -108,6 +110,7 @@ TRANSLATIONS = {
         "24/7 Quick Help & Box Diagnostics": "Schnellhilfe & Box-Diagnose",
         "Exit": "Beenden",
         "Open": "Öffnen",
+        "OTA Update": "Auto OTA-Update",
         "Start Scan": "Suche starten",
         "Save": "Speichern",
         "Cancel": "Abbrechen",
@@ -123,6 +126,7 @@ TRANSLATIONS = {
         "24/7 Quick Help & Box Diagnostics": "Ayuda Rápida y Diagnóstico",
         "Exit": "Salir",
         "Open": "Abrir",
+        "OTA Update": "Actualización OTA",
         "Start Scan": "Iniciar Búsqueda",
         "Save": "Guardar",
         "Cancel": "Cancelar",
@@ -138,6 +142,7 @@ TRANSLATIONS = {
         "24/7 Quick Help & Box Diagnostics": "Hızlı Yardım ve Cihaz Tanılama",
         "Exit": "Çıkış",
         "Open": "Aç",
+        "OTA Update": "Otomatik OTA",
         "Start Scan": "Taramayı Başlat",
         "Save": "Kaydet",
         "Cancel": "İptal",

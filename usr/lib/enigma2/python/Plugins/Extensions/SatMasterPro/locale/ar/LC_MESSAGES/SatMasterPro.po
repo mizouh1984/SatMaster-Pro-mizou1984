@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: SatMasterPro 3.0.0\n"
+"Project-Id-Version: SatMasterPro 3.1.0\n"
 "Language: ar\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -11,3 +11,6 @@ msgstr "البحث الأعمى والبحث عن الترددات"
 
 msgid "Channel Organizer & Favorites Picker"
 msgstr "منظم القنوات واختيار المفضلات"
+
+msgid "OTA Update"
+msgstr "تحديث OTA التلقائي"

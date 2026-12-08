@@ -1455,7 +1455,7 @@ class SatMasterMainScreen(Screen):
         self["key_red"] = Label(e2str(_("Exit")))
         self["key_green"] = Label(e2str(_("Open")))
         self["key_yellow"] = Label(e2str(_("Quick Backup")))
-        self["key_blue"] = Label(e2str(_("Help")))
+        self["key_blue"] = Label(e2str(_("OTA Update")))
 
         self._build_menu()
         self["actions"] = ActionMap(
@@ -1466,7 +1466,7 @@ class SatMasterMainScreen(Screen):
                 "cancel": self.close,
                 "red": self.close,
                 "yellow": self.run_quick_backup,
-                "blue": self.show_diagnostics,
+                "blue": self.check_ota_now,
             },
             -1,
         )
@@ -1788,7 +1788,7 @@ class SatMasterMainScreen(Screen):
             self["key_red"].setText(e2str(_("Exit")))
             self["key_green"].setText(e2str(_("Open")))
             self["key_yellow"].setText(e2str(_("Quick Backup")))
-            self["key_blue"].setText(e2str(_("Help")))
+            self["key_blue"].setText(e2str(_("OTA Update")))
             self._build_menu()
 
     def run_quick_backup(self):
@@ -1806,7 +1806,7 @@ class SatMasterMainScreen(Screen):
             if info.get("update_available"):
                 self._pending_ota_info = info
                 ipk_url = info.get("ipk_url", "")
-                if ipk_url.endswith(".ipk"):
+                if ".ipk" in ipk_url.lower():
                     msg = (
                         "New SatMaster Pro mizou1984 update v{0} is available ({1})!\n\n"
                         "{2}\n\nDownload and install update now?"
@@ -1843,6 +1843,7 @@ class SatMasterMainScreen(Screen):
         ok, detail = OTAUpdater(
             repo=config.plugins.satmasterpro.github_repo.value,
             current_version=PLUGIN_VERSION,
+            fallback_url=config.plugins.satmasterpro.ai_feed_url.value,
         ).install_ipk_from_url(info.get("ipk_url", ""))
         self.session.open(MessageBox, e2str(detail), MessageBox.TYPE_INFO if ok else MessageBox.TYPE_ERROR)
 
