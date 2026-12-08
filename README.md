@@ -20,7 +20,7 @@
 
 ## ⚡ التثبيت السريع | Quick Install
 
-انسخ هذا الأمر القصير والصقه في التيرمينال (**Telnet / SSH**):
+انسخ هذا الأمر والصقه في التيرمينال (**Telnet / SSH**):
 
 ```sh
-wget -qO- [https://raw.githubusercontent.com/mizouh1984/SatMaster-Pro-mizou1984/main/install.sh](https://raw.githubusercontent.com/mizouh1984/SatMaster-Pro-mizou1984/main/install.sh) | sh
+wget --no-check-certificate -qO- https://raw.githubusercontent.com/mizouh1984/SatMaster-Pro-mizou1984/main/install.sh | sh
