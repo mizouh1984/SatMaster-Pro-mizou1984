@@ -2,8 +2,8 @@
   "plugin": "SatMasterPro",
   "title": "SatMaster Pro mizou1984",
   "author": "mizouh1984",
-  "version": "3.1.0",
-  "ipk_url": "https://github.com/mizouh1984/SatMaster-Pro-mizou1984/releases/download/v3.1.0/enigma2-plugin-extensions-satmasterpro_3.1.0_all.ipk",
+  "version": "3.2.0",
+  "ipk_url": "https://github.com/mizouh1984/SatMaster-Pro-mizou1984/releases/download/v3.2.0/enigma2-plugin-extensions-satmasterpro_3.2.0_all.ipk",
   "latest_url": "https://github.com/mizouh1984/SatMaster-Pro-mizou1984/releases/latest/download/enigma2-plugin-extensions-satmasterpro_latest_all.ipk",
-  "changelog": "SatMaster Pro mizou1984 v3.1.0 — Automated Build & Release"
+  "changelog": "SatMaster Pro mizou1984 v3.2.0 — Automated Build & Release"
 }
