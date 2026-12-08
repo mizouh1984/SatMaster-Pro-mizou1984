@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """
 OTAUpdater.py
-Checks GitHub Releases for newer SatMaster Pro versions, compares semver tags,
-and downloads + installs verified .ipk releases over the internet.
+Checks GitHub Releases & version.json for newer SatMaster Pro versions,
+compares semver tags, and downloads + installs verified .ipk releases.
 """
 from __future__ import print_function, unicode_literals
 import os
@@ -14,6 +14,9 @@ if sys.version_info[0] >= 3:
     from urllib.parse import quote as url_quote
 else:
     from urllib import quote as url_quote
+
+DEFAULT_REPO = "mizouh1984/SatMaster-Pro-mizou1984"
+DEFAULT_PUBLIC_OTA_URL = "https://ais-pre-5htvjpj7ikbwbpve3n2yai-301137660676.europe-west3.run.app/api/ota/check"
 
 
 def parse_semver(version_str):
@@ -33,12 +36,12 @@ def is_newer_version(latest_ver, current_ver):
     return parse_semver(latest_ver) > parse_semver(current_ver)
 
 
-DEFAULT_PUBLIC_OTA_URL = "https://ais-pre-5htvjpj7ikbwbpve3n2yai-301137660676.europe-west3.run.app/api/ota/check"
-
-
 class OTAUpdater(object):
-    def __init__(self, repo="satmaster-team/enigma2-satmasterpro", current_version="3.1.0", fallback_url=""):
-        self.repo = (repo or "satmaster-team/enigma2-satmasterpro").strip()
+    def __init__(self, repo=DEFAULT_REPO, current_version="3.1.0", fallback_url=""):
+        cleaned_repo = (repo or DEFAULT_REPO).strip()
+        if not cleaned_repo or "satmaster-team" in cleaned_repo:
+            cleaned_repo = DEFAULT_REPO
+        self.repo = cleaned_repo
         self.current_version = current_version
         self.fallback_url = (fallback_url or "").strip()
 
@@ -66,12 +69,32 @@ class OTAUpdater(object):
         return urls
 
     def _http_get_text(self, url, timeout=8):
-        req = Request(url, headers={"User-Agent": "SatMasterPro-Enigma2/3.1.0"})
+        req = Request(url, headers={"User-Agent": "SatMasterPro-Enigma2/{0}".format(self.current_version)})
         resp = urlopen(req, timeout=timeout)
         raw = resp.read()
         if isinstance(raw, bytes):
             raw = raw.decode("utf-8", errors="replace")
         return raw
+
+    def _try_github_version_json(self):
+        for branch in ("main", "master"):
+            ver_url = "https://raw.githubusercontent.com/{0}/{1}/version.json".format(self.repo, branch)
+            try:
+                data = http_get_json(ver_url, timeout=6)
+                if isinstance(data, dict) and data.get("version"):
+                    ver = str(data.get("version", self.current_version)).lstrip("vV")
+                    ipk_url = data.get("ipk_url") or data.get("latest_url") or data.get("url") or ""
+                    return {
+                        "update_available": is_newer_version(ver, self.current_version),
+                        "latest_version": ver,
+                        "changelog": data.get("changelog", "") or "SatMaster Pro mizou1984 v{0}".format(ver),
+                        "ipk_url": ipk_url,
+                        "source": "github-version-json",
+                        "repo_not_found": False,
+                    }
+            except Exception:
+                pass
+        return None
 
     def _try_github_tags(self):
         tags_url = "https://api.github.com/repos/{0}/tags".format(self.repo)
@@ -84,7 +107,7 @@ class OTAUpdater(object):
                 "update_available": is_newer_version(tag_name, self.current_version),
                 "latest_version": ver,
                 "changelog": "GitHub tag {0} found for {1}.".format(tag_name, self.repo),
-                "ipk_url": "",
+                "ipk_url": "https://github.com/{0}/releases/latest/download/enigma2-plugin-extensions-satmasterpro_latest_all.ipk".format(self.repo),
                 "source": "github-tags",
                 "repo_not_found": False,
             }
@@ -104,7 +127,7 @@ class OTAUpdater(object):
                         "update_available": is_newer_version(ver, self.current_version),
                         "latest_version": ver,
                         "changelog": "Synced version metadata from GitHub branch '{0}'.".format(branch),
-                        "ipk_url": "",
+                        "ipk_url": "https://github.com/{0}/releases/latest/download/enigma2-plugin-extensions-satmasterpro_latest_all.ipk".format(self.repo),
                         "source": "github-branch",
                         "repo_not_found": False,
                     }
@@ -120,7 +143,7 @@ class OTAUpdater(object):
                         "update_available": is_newer_version(ver, self.current_version),
                         "latest_version": ver,
                         "changelog": "Synced control manifest from GitHub branch '{0}'.".format(branch),
-                        "ipk_url": "",
+                        "ipk_url": "https://github.com/{0}/releases/latest/download/enigma2-plugin-extensions-satmasterpro_latest_all.ipk".format(self.repo),
                         "source": "github-branch",
                         "repo_not_found": False,
                     }
@@ -158,7 +181,15 @@ class OTAUpdater(object):
         except Exception as err:
             last_net_err = str(err)
 
-        # 2. GitHub Tags API (handles repos with git tags but no Release object yet)
+        # 2. Direct version.json manifest on GitHub (main / master)
+        try:
+            vjson_res = self._try_github_version_json()
+            if vjson_res is not None:
+                return vjson_res
+        except Exception:
+            pass
+
+        # 3. GitHub Tags API
         try:
             tag_res = self._try_github_tags()
             if tag_res is not None:
@@ -169,7 +200,7 @@ class OTAUpdater(object):
         except Exception as err:
             last_net_err = last_net_err or str(err)
 
-        # 3. GitHub Raw Branch manifest (main / master)
+        # 4. GitHub Raw Branch manifest (main / master)
         try:
             raw_res = self._try_github_raw_branch()
             if raw_res is not None:
@@ -177,7 +208,7 @@ class OTAUpdater(object):
         except Exception:
             pass
 
-        # 4. Live Public & App OTA endpoints fallback (so every user can download OTA updates)
+        # 5. Live Public & App OTA endpoints fallback
         for ota_url in self._derive_ota_fallback_urls():
             try:
                 fb = http_get_json(ota_url, timeout=8)
@@ -199,7 +230,7 @@ class OTAUpdater(object):
             except Exception as err:
                 last_net_err = last_net_err or str(err)
 
-        # 5. Graceful result if GitHub returned 404 (no published Release on repo yet)
+        # 6. Graceful result if GitHub returned 404
         if saw_404:
             return {
                 "update_available": False,
@@ -226,7 +257,7 @@ class OTAUpdater(object):
             return False, "Missing IPK download URL."
         tmp_ipk = "/tmp/satmasterpro_update.ipk"
         try:
-            req = Request(ipk_url, headers={"User-Agent": "SatMasterPro-Enigma2/3.1.0"})
+            req = Request(ipk_url, headers={"User-Agent": "SatMasterPro-Enigma2/{0}".format(self.current_version)})
             resp = urlopen(req, timeout=20)
             payload = resp.read()
             if not payload or len(payload) < 512 or not payload.startswith(b"!<arch>"):
