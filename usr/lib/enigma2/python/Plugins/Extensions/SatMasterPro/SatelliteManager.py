@@ -116,9 +116,22 @@ class SatelliteManager(object):
                 added_tps += len(clone["transponders"])
             else:
                 target_tps = by_norm[k].setdefault("transponders", [])
-                seen = set((int(t.get("frequency", 0)), int(t.get("polarization", 0)), int(t.get("system", 0))) for t in target_tps)
+                seen = set(
+                    (
+                        int(t.get("frequency", 0)),
+                        int(t.get("polarization", 0)),
+                        int(t.get("symbol_rate", 0)),
+                        int(t.get("system", 0)),
+                    )
+                    for t in target_tps
+                )
                 for tp in ext.get("transponders", []):
-                    key = (int(tp.get("frequency", 0)), int(tp.get("polarization", 0)), int(tp.get("system", 0)))
+                    key = (
+                        int(tp.get("frequency", 0)),
+                        int(tp.get("polarization", 0)),
+                        int(tp.get("symbol_rate", 0)),
+                        int(tp.get("system", 0)),
+                    )
                     if key[0] > 0 and key not in seen:
                         seen.add(key)
                         target_tps.append(dict(tp))
@@ -128,6 +141,24 @@ class SatelliteManager(object):
             ordered.sort(key=lambda s: _norm(s.get("position", 0)))
             self.save_satellites(ordered)
         return {"satellites": ordered, "added_sats": added_sats, "added_tps": added_tps}
+
+    def reload_receiver_satellites(self):
+        """Forces Enigma2 NimManager & eDVBDB to reload updated satellites.xml immediately without reboot."""
+        try:
+            from Components.NimManager import nimmanager
+            if hasattr(nimmanager, "readSatellites"):
+                nimmanager.readSatellites()
+            if hasattr(nimmanager, "readTransponders"):
+                nimmanager.readTransponders()
+        except Exception:
+            pass
+        try:
+            from enigma import eDVBDB
+            db = eDVBDB.getInstance()
+            if hasattr(db, "reloadServicelist"):
+                db.reloadServicelist()
+        except Exception:
+            pass
 
     def save_satellites(self, satellites):
         root = ET.Element("satellites")
@@ -163,4 +194,14 @@ class SatelliteManager(object):
         if os.path.exists(self.xml_path):
             os.remove(self.xml_path)
         os.rename(tmp_path, self.xml_path)
+
+        # Keep /etc/enigma2/satellites.xml in sync if it exists on the receiver (overrides /etc/tuxbox)
+        if self.xml_path == self.DEFAULT_XML_PATH and os.path.exists("/etc/enigma2/satellites.xml"):
+            try:
+                e2_tmp = "/etc/enigma2/satellites.xml.tmp"
+                tree.write(e2_tmp, encoding="utf-8", xml_declaration=True)
+                os.remove("/etc/enigma2/satellites.xml")
+                os.rename(e2_tmp, "/etc/enigma2/satellites.xml")
+            except Exception:
+                pass
         return self.xml_path

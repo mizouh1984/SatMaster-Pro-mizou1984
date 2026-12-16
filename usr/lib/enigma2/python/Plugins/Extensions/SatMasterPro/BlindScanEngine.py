@@ -260,7 +260,8 @@ class BlindScanEngine(object):
                 if isinstance(pol_raw, int):
                     pol_idx = pol_raw
                 else:
-                    pol_idx = 1 if str(pol_raw).upper().startswith("V") else 0
+                    pol_up = str(pol_raw).upper()
+                    pol_idx = 1 if pol_up.startswith("V") else (2 if pol_up.startswith("L") else (3 if pol_up.startswith("R") else 0))
                 if not _pol_allowed(pol_idx):
                     continue
                 raw_sr = int(tp.get("symbolRate") or tp.get("symbol_rate") or 27500)
@@ -274,7 +275,15 @@ class BlindScanEngine(object):
                 if isinstance(mod_raw, int):
                     mod_idx = mod_raw
                 elif mod_raw:
-                    mod_idx = mod_8psk if "8PSK" in str(mod_raw).upper() else mod_qpsk
+                    mod_up = str(mod_raw).upper()
+                    if "8PSK" in mod_up:
+                        mod_idx = mod_8psk
+                    elif "16APSK" in mod_up:
+                        mod_idx = 4
+                    elif "32APSK" in mod_up:
+                        mod_idx = 5
+                    else:
+                        mod_idx = mod_qpsk
                 else:
                     mod_idx = mod_8psk if sys_idx == sys_dvbs2 else mod_qpsk
 

@@ -2,7 +2,7 @@
 from __future__ import print_function, unicode_literals
 import os
 
-PLUGIN_VERSION = "3.5.0"
+PLUGIN_VERSION = "3.5.1"
 PLUGIN_NAME = "SatMasterPro"
 PLUGIN_PATH = os.path.dirname(os.path.abspath(__file__))
 
@@ -52,6 +52,8 @@ TRANSLATIONS = {
         "Per-Satellite Favorites Mode": "مفضلات مستقلة لكل قمر صناعي (كل قمر له مفضلاته)",
         "Sync Global Sats": "مزامنة كل الأقمار",
         "Scan Sat": "بحث القمر",
+        "Select Tuner Satellite (AI Auto-Update)": "اختر القمر من التونير لتحديث تردداته تلقائياً",
+        "Auto-Update ALL Tuner Satellites": "تحديث ترددات جميع أقمار التونير تلقائياً",
     },
     "fr": {
         "Blind Scan & Transponder Search": "Recherche Aveugle & Transpondeurs",

@@ -37,7 +37,7 @@ from .BouquetManager import BouquetManager
 from .SatelliteManager import SatelliteManager
 from .BackupRestore import BackupRestoreManager
 from .OTAUpdater import OTAUpdater, clean_ota_changelog
-from .TransponderAIUpdater import TransponderAIUpdater, BUILTIN_SATELLITE_CATALOG_NAMES, normalize_orb_pos
+from .TransponderAIUpdater import TransponderAIUpdater, BUILTIN_SATELLITE_CATALOG_NAMES, normalize_orb_pos, format_kingofsat_pos
 
 config.plugins.satmasterpro = ConfigSubsection()
 config.plugins.satmasterpro.language = ConfigSelection(
@@ -96,25 +96,58 @@ set_plugin_language(config.plugins.satmasterpro.language.value)
 # ---------------------------------------------------------------------------
 class SatMasterBlindScanScreen(ConfigListScreen, Screen):
     skin = """
-    <screen name="SatMasterBlindScanScreen" position="0,0" size="1920,1080" flags="wfNoBorder" backgroundColor="#070b14" title="SatMaster Pro mizou1984 - Blind Scan">
-        <eLabel position="0,0" size="1920,125" backgroundColor="#0f172a" zPosition="-1" />
-        <ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/SatMasterPro/plugin.png" position="48,18" size="180,90" alphatest="blend" />
-        <widget name="header" position="255,34" size="1580,55" font="Regular;40" foregroundColor="#38bdf8" backgroundColor="#0f172a" transparent="1" />
-        <eLabel position="48,155" size="1824,625" backgroundColor="#0f172a" zPosition="-1" />
-        <widget name="config" position="80,185" size="1760,565" font="Regular;30" itemHeight="56" scrollbarMode="showOnDemand" backgroundColor="#0f172a" />
-        <eLabel position="48,805" size="1824,125" backgroundColor="#111827" zPosition="-1" />
-        <widget name="info_box" position="80,825" size="1760,85" font="Regular;26" foregroundColor="#cbd5e1" backgroundColor="#111827" transparent="1" />
-        <widget name="key_red" position="48,965" size="430,70" font="Regular;28" halign="center" valign="center" backgroundColor="#991b1b" foregroundColor="#ffffff" />
-        <widget name="key_green" position="512,965" size="430,70" font="Regular;28" halign="center" valign="center" backgroundColor="#166534" foregroundColor="#ffffff" />
-        <widget name="key_yellow" position="976,965" size="430,70" font="Regular;28" halign="center" valign="center" backgroundColor="#854d0e" foregroundColor="#ffffff" />
-        <widget name="key_blue" position="1440,965" size="432,70" font="Regular;28" halign="center" valign="center" backgroundColor="#1e40af" foregroundColor="#ffffff" />
+    <screen name="SatMasterBlindScanScreen" position="0,0" size="1920,1080" flags="wfNoBorder" backgroundColor="#050911" title="SatMaster Pro mizou1984 - Blind Scan">
+        <eLabel position="0,0" size="1920,138" backgroundColor="#0a1220" zPosition="-3" />
+        <eLabel position="0,0" size="1920,4" backgroundColor="#38bdf8" zPosition="-1" />
+        <eLabel position="0,135" size="1920,3" backgroundColor="#0284c7" zPosition="-1" />
+        <eLabel position="48,19" size="190,100" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="50,21" size="186,96" backgroundColor="#050911" zPosition="-1" />
+        <ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/SatMasterPro/plugin.png" position="53,24" size="180,90" alphatest="blend" />
+        <eLabel text="BLIND SCAN &amp; TRANSPONDER TUNER" position="268,22" size="1580,28" font="Regular;20" foregroundColor="#38bdf8" backgroundColor="#0a1220" transparent="1" />
+        <widget name="header" position="268,52" size="1580,58" font="Regular;40" foregroundColor="#f8fafc" backgroundColor="#0a1220" transparent="1" />
+
+        <eLabel position="48,162" size="1824,608" backgroundColor="#1e293b" zPosition="-3" />
+        <eLabel position="50,164" size="1820,604" backgroundColor="#0b1322" zPosition="-2" />
+        <eLabel position="50,164" size="6,604" backgroundColor="#0ea5e9" zPosition="-1" />
+        <eLabel position="56,164" size="1814,44" backgroundColor="#0f1d32" zPosition="-1" />
+        <eLabel text="TUNER &amp; SEARCH CONFIGURATION" position="80,172" size="1760,30" font="Regular;21" foregroundColor="#38bdf8" backgroundColor="#0f1d32" transparent="1" />
+        <eLabel position="56,208" size="1814,2" backgroundColor="#1e293b" zPosition="-1" />
+        <widget name="config" position="80,224" size="1760,528" font="Regular;30" itemHeight="58" enableWrapAround="1" scrollbarMode="showOnDemand" backgroundColor="#0b1322" foregroundColor="#e2e8f0" backgroundColorSelected="#0284c7" foregroundColorSelected="#ffffff" />
+
+        <eLabel position="48,790" size="1824,134" backgroundColor="#1e293b" zPosition="-3" />
+        <eLabel position="50,792" size="1820,130" backgroundColor="#09101d" zPosition="-2" />
+        <eLabel position="50,792" size="6,130" backgroundColor="#f59e0b" zPosition="-1" />
+        <eLabel text="LIVE TELEMETRY &amp; SCAN STATUS" position="80,802" size="1760,28" font="Regular;20" foregroundColor="#fbbf24" backgroundColor="#09101d" transparent="1" />
+        <widget name="info_box" position="80,836" size="1760,76" font="Regular;26" foregroundColor="#e2e8f0" backgroundColor="#09101d" transparent="1" />
+
+        <eLabel position="0,944" size="1920,136" backgroundColor="#080e1a" zPosition="-3" />
+        <eLabel position="0,944" size="1920,2" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="48,964" size="432,76" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="50,966" size="428,72" backgroundColor="#0f172a" zPosition="-1" />
+        <eLabel position="50,966" size="428,6" backgroundColor="#ef4444" zPosition="0" />
+        <widget name="key_red" position="56,974" size="416,60" font="Regular;28" halign="center" valign="center" foregroundColor="#f8fafc" transparent="1" zPosition="1" />
+
+        <eLabel position="512,964" size="432,76" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="514,966" size="428,72" backgroundColor="#0f172a" zPosition="-1" />
+        <eLabel position="514,966" size="428,6" backgroundColor="#22c55e" zPosition="0" />
+        <widget name="key_green" position="520,974" size="416,60" font="Regular;28" halign="center" valign="center" foregroundColor="#f8fafc" transparent="1" zPosition="1" />
+
+        <eLabel position="976,964" size="432,76" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="978,966" size="428,72" backgroundColor="#0f172a" zPosition="-1" />
+        <eLabel position="978,966" size="428,6" backgroundColor="#eab308" zPosition="0" />
+        <widget name="key_yellow" position="984,974" size="416,60" font="Regular;28" halign="center" valign="center" foregroundColor="#f8fafc" transparent="1" zPosition="1" />
+
+        <eLabel position="1440,964" size="432,76" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="1442,966" size="428,72" backgroundColor="#0f172a" zPosition="-1" />
+        <eLabel position="1442,966" size="428,6" backgroundColor="#3b82f6" zPosition="0" />
+        <widget name="key_blue" position="1448,974" size="416,60" font="Regular;28" halign="center" valign="center" foregroundColor="#f8fafc" transparent="1" zPosition="1" />
     </screen>
     """
     skin_hd = """
-    <screen name="SatMasterBlindScanScreen" position="center,center" size="1080,650" title="SatMaster Pro mizou1984 - Blind Scan">
-        <widget name="header" position="30,20" size="1020,40" font="Regular;28" foregroundColor="#38bdf8" />
-        <widget name="config" position="30,75" size="1020,370" itemHeight="40" scrollbarMode="showOnDemand" />
-        <widget name="info_box" position="30,460" size="1020,105" font="Regular;20" foregroundColor="#cbd5e1" />
+    <screen name="SatMasterBlindScanScreen" position="center,center" size="1080,650" backgroundColor="#050911" title="SatMaster Pro mizou1984 - Blind Scan">
+        <widget name="header" position="30,20" size="1020,40" font="Regular;28" foregroundColor="#38bdf8" transparent="1" />
+        <widget name="config" position="30,75" size="1020,370" itemHeight="40" enableWrapAround="1" scrollbarMode="showOnDemand" backgroundColor="#0b1322" foregroundColor="#e2e8f0" backgroundColorSelected="#0284c7" foregroundColorSelected="#ffffff" />
+        <widget name="info_box" position="30,460" size="1020,105" font="Regular;20" foregroundColor="#cbd5e1" transparent="1" />
         <widget name="key_red" position="30,585" size="240,42" font="Regular;21" halign="center" valign="center" backgroundColor="#991b1b" foregroundColor="#ffffff" />
         <widget name="key_green" position="295,585" size="240,42" font="Regular;21" halign="center" valign="center" backgroundColor="#166534" foregroundColor="#ffffff" />
         <widget name="key_yellow" position="560,585" size="240,42" font="Regular;21" halign="center" valign="center" backgroundColor="#854d0e" foregroundColor="#ffffff" />
@@ -257,24 +290,27 @@ class SatMasterBlindScanScreen(ConfigListScreen, Screen):
             for sat in (nimmanager.getSatListForNim(nim_idx) or []):
                 orb = int(sat[0])
                 _add_sat_choice(orb, "{0} ({1}) [Tuner]".format(sat[1], self._format_orb_label(orb)))
-            for other_idx in nimmanager.getNimListOfType("DVB-S"):
-                if int(other_idx) == int(nim_idx):
-                    continue
-                for sat in (nimmanager.getSatListForNim(other_idx) or []):
-                    orb = int(sat[0])
-                    _add_sat_choice(orb, "{0} ({1})".format(sat[1], self._format_orb_label(orb)))
+            if not choices:
+                for other_idx in nimmanager.getNimListOfType("DVB-S"):
+                    if int(other_idx) == int(nim_idx):
+                        continue
+                    for sat in (nimmanager.getSatListForNim(other_idx) or []):
+                        orb = int(sat[0])
+                        _add_sat_choice(orb, "{0} ({1}) [Tuner]".format(sat[1], self._format_orb_label(orb)))
         except Exception:
             pass
 
-        try:
-            for s in SatelliteManager().load_satellites():
-                orb = int(s["position"])
-                _add_sat_choice(orb, "{0} ({1})".format(s["name"], self._format_orb_label(orb)))
-        except Exception:
-            pass
+        if not choices:
+            try:
+                for s in SatelliteManager().load_satellites():
+                    orb = int(s["position"])
+                    _add_sat_choice(orb, "{0} ({1})".format(s["name"], self._format_orb_label(orb)))
+            except Exception:
+                pass
 
-        for orb_pos, sat_name in sorted(BUILTIN_SATELLITE_CATALOG_NAMES.items()):
-            _add_sat_choice(orb_pos, sat_name)
+        if not choices:
+            for orb_pos, sat_name in sorted(BUILTIN_SATELLITE_CATALOG_NAMES.items()):
+                _add_sat_choice(orb_pos, sat_name)
 
         if not choices:
             choices.append(("-70", "Nilesat 7.0W"))
@@ -571,24 +607,52 @@ class SatMasterBlindScanScreen(ConfigListScreen, Screen):
 # ---------------------------------------------------------------------------
 class SatMasterFeedsHunterScreen(Screen):
     skin = """
-    <screen name="SatMasterFeedsHunterScreen" position="0,0" size="1920,1080" flags="wfNoBorder" backgroundColor="#070b14" title="SatMaster Pro mizou1984 - Live Feeds Hunter">
-        <eLabel position="0,0" size="1920,125" backgroundColor="#0f172a" zPosition="-1" />
-        <ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/SatMasterPro/plugin.png" position="48,18" size="180,90" alphatest="blend" />
-        <widget name="header" position="255,26" size="1600,48" font="Regular;38" foregroundColor="#38bdf8" backgroundColor="#0f172a" transparent="1" />
-        <widget name="summary" position="255,76" size="1600,34" font="Regular;24" foregroundColor="#fbbf24" backgroundColor="#0f172a" transparent="1" />
-        <eLabel position="48,155" size="1824,775" backgroundColor="#0f172a" zPosition="-1" />
-        <widget name="menu" position="75,180" size="1770,725" font="Regular;28" itemHeight="58" scrollbarMode="showOnDemand" backgroundColor="#0f172a" />
-        <widget name="key_red" position="48,965" size="430,70" font="Regular;28" halign="center" valign="center" backgroundColor="#991b1b" foregroundColor="#ffffff" />
-        <widget name="key_green" position="512,965" size="430,70" font="Regular;28" halign="center" valign="center" backgroundColor="#166534" foregroundColor="#ffffff" />
-        <widget name="key_yellow" position="976,965" size="430,70" font="Regular;28" halign="center" valign="center" backgroundColor="#854d0e" foregroundColor="#ffffff" />
-        <widget name="key_blue" position="1440,965" size="432,70" font="Regular;28" halign="center" valign="center" backgroundColor="#1e40af" foregroundColor="#ffffff" />
+    <screen name="SatMasterFeedsHunterScreen" position="0,0" size="1920,1080" flags="wfNoBorder" backgroundColor="#050911" title="SatMaster Pro mizou1984 - Live Feeds Hunter">
+        <eLabel position="0,0" size="1920,142" backgroundColor="#0a1220" zPosition="-3" />
+        <eLabel position="0,0" size="1920,4" backgroundColor="#f59e0b" zPosition="-1" />
+        <eLabel position="0,139" size="1920,3" backgroundColor="#d97706" zPosition="-1" />
+        <eLabel position="48,21" size="190,100" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="50,23" size="186,96" backgroundColor="#050911" zPosition="-1" />
+        <ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/SatMasterPro/plugin.png" position="53,26" size="180,90" alphatest="blend" />
+        <widget name="header" position="268,24" size="1600,52" font="Regular;38" foregroundColor="#f8fafc" backgroundColor="#0a1220" transparent="1" />
+        <widget name="summary" position="268,84" size="1600,38" font="Regular;25" foregroundColor="#fbbf24" backgroundColor="#0a1220" transparent="1" />
+
+        <eLabel position="48,166" size="1824,758" backgroundColor="#1e293b" zPosition="-3" />
+        <eLabel position="50,168" size="1820,754" backgroundColor="#0b1322" zPosition="-2" />
+        <eLabel position="50,168" size="6,754" backgroundColor="#f59e0b" zPosition="-1" />
+        <eLabel position="56,168" size="1814,44" backgroundColor="#0f1d32" zPosition="-1" />
+        <eLabel text="DETECTED FEEDS · BISS (2600) · TANDBERG · DSNG 4:2:2" position="80,176" size="1760,30" font="Regular;21" foregroundColor="#fbbf24" backgroundColor="#0f1d32" transparent="1" />
+        <eLabel position="56,212" size="1814,2" backgroundColor="#1e293b" zPosition="-1" />
+        <widget name="menu" position="80,228" size="1760,676" font="Regular;29" itemHeight="60" enableWrapAround="1" scrollbarMode="showOnDemand" backgroundColor="#0b1322" foregroundColor="#e2e8f0" backgroundColorSelected="#0284c7" foregroundColorSelected="#ffffff" />
+
+        <eLabel position="0,944" size="1920,136" backgroundColor="#080e1a" zPosition="-3" />
+        <eLabel position="0,944" size="1920,2" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="48,964" size="432,76" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="50,966" size="428,72" backgroundColor="#0f172a" zPosition="-1" />
+        <eLabel position="50,966" size="428,6" backgroundColor="#ef4444" zPosition="0" />
+        <widget name="key_red" position="56,974" size="416,60" font="Regular;28" halign="center" valign="center" foregroundColor="#f8fafc" transparent="1" zPosition="1" />
+
+        <eLabel position="512,964" size="432,76" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="514,966" size="428,72" backgroundColor="#0f172a" zPosition="-1" />
+        <eLabel position="514,966" size="428,6" backgroundColor="#22c55e" zPosition="0" />
+        <widget name="key_green" position="520,974" size="416,60" font="Regular;28" halign="center" valign="center" foregroundColor="#f8fafc" transparent="1" zPosition="1" />
+
+        <eLabel position="976,964" size="432,76" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="978,966" size="428,72" backgroundColor="#0f172a" zPosition="-1" />
+        <eLabel position="978,966" size="428,6" backgroundColor="#eab308" zPosition="0" />
+        <widget name="key_yellow" position="984,974" size="416,60" font="Regular;28" halign="center" valign="center" foregroundColor="#f8fafc" transparent="1" zPosition="1" />
+
+        <eLabel position="1440,964" size="432,76" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="1442,966" size="428,72" backgroundColor="#0f172a" zPosition="-1" />
+        <eLabel position="1442,966" size="428,6" backgroundColor="#3b82f6" zPosition="0" />
+        <widget name="key_blue" position="1448,974" size="416,60" font="Regular;28" halign="center" valign="center" foregroundColor="#f8fafc" transparent="1" zPosition="1" />
     </screen>
     """
     skin_hd = """
-    <screen name="SatMasterFeedsHunterScreen" position="center,center" size="1080,650" title="SatMaster Pro mizou1984 - Live Feeds Hunter">
-        <widget name="header" position="30,20" size="1020,40" font="Regular;28" foregroundColor="#38bdf8" />
-        <widget name="summary" position="30,66" size="1020,30" font="Regular;20" foregroundColor="#fbbf24" />
-        <widget name="menu" position="30,108" size="1020,445" font="Regular;21" itemHeight="42" scrollbarMode="showOnDemand" />
+    <screen name="SatMasterFeedsHunterScreen" position="center,center" size="1080,650" backgroundColor="#050911" title="SatMaster Pro mizou1984 - Live Feeds Hunter">
+        <widget name="header" position="30,20" size="1020,40" font="Regular;28" foregroundColor="#38bdf8" transparent="1" />
+        <widget name="summary" position="30,66" size="1020,30" font="Regular;20" foregroundColor="#fbbf24" transparent="1" />
+        <widget name="menu" position="30,108" size="1020,445" font="Regular;21" itemHeight="42" enableWrapAround="1" scrollbarMode="showOnDemand" backgroundColor="#0b1322" foregroundColor="#e2e8f0" backgroundColorSelected="#0284c7" foregroundColorSelected="#ffffff" />
         <widget name="key_red" position="30,585" size="240,42" font="Regular;21" halign="center" valign="center" backgroundColor="#991b1b" foregroundColor="#ffffff" />
         <widget name="key_green" position="295,585" size="240,42" font="Regular;21" halign="center" valign="center" backgroundColor="#166534" foregroundColor="#ffffff" />
         <widget name="key_yellow" position="560,585" size="240,42" font="Regular;21" halign="center" valign="center" backgroundColor="#854d0e" foregroundColor="#ffffff" />
@@ -690,27 +754,60 @@ class SatMasterFeedsHunterScreen(Screen):
 # ---------------------------------------------------------------------------
 class SatMasterBouquetBuilderScreen(Screen):
     skin = """
-    <screen name="SatMasterBouquetBuilderScreen" position="0,0" size="1920,1080" flags="wfNoBorder" backgroundColor="#070b14" title="SatMaster Pro mizou1984 - Favorite Bouquets">
-        <eLabel position="0,0" size="1920,125" backgroundColor="#0f172a" zPosition="-1" />
-        <ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/SatMasterPro/plugin.png" position="48,18" size="180,90" alphatest="blend" />
-        <widget name="header" position="255,26" size="1600,48" font="Regular;38" foregroundColor="#38bdf8" backgroundColor="#0f172a" transparent="1" />
-        <widget name="summary" position="255,76" size="1600,34" font="Regular;24" foregroundColor="#94a3b8" backgroundColor="#0f172a" transparent="1" />
-        <eLabel position="48,155" size="1140,775" backgroundColor="#0f172a" zPosition="-1" />
-        <widget name="menu" position="75,180" size="1086,725" font="Regular;30" itemHeight="60" scrollbarMode="showOnDemand" backgroundColor="#0f172a" />
-        <eLabel position="1220,155" size="652,775" backgroundColor="#111827" zPosition="-1" />
-        <widget name="details" position="1255,190" size="582,700" font="Regular;28" foregroundColor="#cbd5e1" backgroundColor="#111827" transparent="1" />
-        <widget name="key_red" position="48,965" size="430,70" font="Regular;28" halign="center" valign="center" backgroundColor="#991b1b" foregroundColor="#ffffff" />
-        <widget name="key_green" position="512,965" size="430,70" font="Regular;28" halign="center" valign="center" backgroundColor="#166534" foregroundColor="#ffffff" />
-        <widget name="key_yellow" position="976,965" size="430,70" font="Regular;28" halign="center" valign="center" backgroundColor="#854d0e" foregroundColor="#ffffff" />
-        <widget name="key_blue" position="1440,965" size="432,70" font="Regular;28" halign="center" valign="center" backgroundColor="#1e40af" foregroundColor="#ffffff" />
+    <screen name="SatMasterBouquetBuilderScreen" position="0,0" size="1920,1080" flags="wfNoBorder" backgroundColor="#050911" title="SatMaster Pro mizou1984 - Favorite Bouquets">
+        <eLabel position="0,0" size="1920,142" backgroundColor="#0a1220" zPosition="-3" />
+        <eLabel position="0,0" size="1920,4" backgroundColor="#38bdf8" zPosition="-1" />
+        <eLabel position="0,139" size="1920,3" backgroundColor="#0284c7" zPosition="-1" />
+        <eLabel position="48,21" size="190,100" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="50,23" size="186,96" backgroundColor="#050911" zPosition="-1" />
+        <ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/SatMasterPro/plugin.png" position="53,26" size="180,90" alphatest="blend" />
+        <widget name="header" position="268,24" size="1600,52" font="Regular;38" foregroundColor="#f8fafc" backgroundColor="#0a1220" transparent="1" />
+        <widget name="summary" position="268,84" size="1600,36" font="Regular;24" foregroundColor="#38bdf8" backgroundColor="#0a1220" transparent="1" />
+
+        <eLabel position="48,166" size="1136,758" backgroundColor="#1e293b" zPosition="-3" />
+        <eLabel position="50,168" size="1132,754" backgroundColor="#0b1322" zPosition="-2" />
+        <eLabel position="50,168" size="6,754" backgroundColor="#0ea5e9" zPosition="-1" />
+        <eLabel position="56,168" size="1126,44" backgroundColor="#0f1d32" zPosition="-1" />
+        <eLabel text="FAVORITE BOUQUET GROUPS &amp; PER-SATELLITE MODE" position="80,176" size="1076,30" font="Regular;21" foregroundColor="#38bdf8" backgroundColor="#0f1d32" transparent="1" />
+        <eLabel position="56,212" size="1126,2" backgroundColor="#1e293b" zPosition="-1" />
+        <widget name="menu" position="78,228" size="1076,676" font="Regular;30" itemHeight="60" enableWrapAround="1" scrollbarMode="showOnDemand" backgroundColor="#0b1322" foregroundColor="#e2e8f0" backgroundColorSelected="#0284c7" foregroundColorSelected="#ffffff" />
+
+        <eLabel position="1212,166" size="660,758" backgroundColor="#1e293b" zPosition="-3" />
+        <eLabel position="1214,168" size="656,754" backgroundColor="#09101d" zPosition="-2" />
+        <eLabel position="1214,168" size="656,5" backgroundColor="#10b981" zPosition="-1" />
+        <eLabel text="BOUQUET ENGINE OVERVIEW" position="1246,192" size="592,30" font="Regular;21" foregroundColor="#34d399" backgroundColor="#09101d" transparent="1" />
+        <eLabel position="1246,230" size="592,2" backgroundColor="#1e293b" zPosition="-1" />
+        <widget name="details" position="1246,250" size="592,640" font="Regular;28" foregroundColor="#e2e8f0" backgroundColor="#09101d" transparent="1" />
+
+        <eLabel position="0,944" size="1920,136" backgroundColor="#080e1a" zPosition="-3" />
+        <eLabel position="0,944" size="1920,2" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="48,964" size="432,76" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="50,966" size="428,72" backgroundColor="#0f172a" zPosition="-1" />
+        <eLabel position="50,966" size="428,6" backgroundColor="#ef4444" zPosition="0" />
+        <widget name="key_red" position="56,974" size="416,60" font="Regular;28" halign="center" valign="center" foregroundColor="#f8fafc" transparent="1" zPosition="1" />
+
+        <eLabel position="512,964" size="432,76" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="514,966" size="428,72" backgroundColor="#0f172a" zPosition="-1" />
+        <eLabel position="514,966" size="428,6" backgroundColor="#22c55e" zPosition="0" />
+        <widget name="key_green" position="520,974" size="416,60" font="Regular;28" halign="center" valign="center" foregroundColor="#f8fafc" transparent="1" zPosition="1" />
+
+        <eLabel position="976,964" size="432,76" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="978,966" size="428,72" backgroundColor="#0f172a" zPosition="-1" />
+        <eLabel position="978,966" size="428,6" backgroundColor="#eab308" zPosition="0" />
+        <widget name="key_yellow" position="984,974" size="416,60" font="Regular;28" halign="center" valign="center" foregroundColor="#f8fafc" transparent="1" zPosition="1" />
+
+        <eLabel position="1440,964" size="432,76" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="1442,966" size="428,72" backgroundColor="#0f172a" zPosition="-1" />
+        <eLabel position="1442,966" size="428,6" backgroundColor="#3b82f6" zPosition="0" />
+        <widget name="key_blue" position="1448,974" size="416,60" font="Regular;28" halign="center" valign="center" foregroundColor="#f8fafc" transparent="1" zPosition="1" />
     </screen>
     """
     skin_hd = """
-    <screen name="SatMasterBouquetBuilderScreen" position="center,center" size="1080,650" title="SatMaster Pro mizou1984 - Favorite Bouquets">
-        <widget name="header" position="30,20" size="1020,40" font="Regular;28" foregroundColor="#38bdf8" />
-        <widget name="summary" position="30,68" size="1020,35" font="Regular;21" foregroundColor="#94a3b8" />
-        <widget name="menu" position="30,115" size="650,435" font="Regular;23" itemHeight="44" scrollbarMode="showOnDemand" />
-        <widget name="details" position="705,115" size="345,435" font="Regular;20" foregroundColor="#cbd5e1" />
+    <screen name="SatMasterBouquetBuilderScreen" position="center,center" size="1080,650" backgroundColor="#050911" title="SatMaster Pro mizou1984 - Favorite Bouquets">
+        <widget name="header" position="30,20" size="1020,40" font="Regular;28" foregroundColor="#38bdf8" transparent="1" />
+        <widget name="summary" position="30,68" size="1020,35" font="Regular;21" foregroundColor="#94a3b8" transparent="1" />
+        <widget name="menu" position="30,115" size="650,435" font="Regular;23" itemHeight="44" enableWrapAround="1" scrollbarMode="showOnDemand" backgroundColor="#0b1322" foregroundColor="#e2e8f0" backgroundColorSelected="#0284c7" foregroundColorSelected="#ffffff" />
+        <widget name="details" position="705,115" size="345,435" font="Regular;20" foregroundColor="#cbd5e1" transparent="1" />
         <widget name="key_red" position="30,585" size="240,42" font="Regular;21" halign="center" valign="center" backgroundColor="#991b1b" foregroundColor="#ffffff" />
         <widget name="key_green" position="295,585" size="240,42" font="Regular;21" halign="center" valign="center" backgroundColor="#166534" foregroundColor="#ffffff" />
         <widget name="key_yellow" position="560,585" size="240,42" font="Regular;21" halign="center" valign="center" backgroundColor="#854d0e" foregroundColor="#ffffff" />
@@ -869,22 +966,51 @@ class SatMasterBouquetBuilderScreen(Screen):
 # ---------------------------------------------------------------------------
 class SatMasterChannelPickerScreen(Screen):
     skin = """
-    <screen name="SatMasterChannelPickerScreen" position="0,0" size="1920,1080" flags="wfNoBorder" backgroundColor="#070b14" title="SatMaster Pro mizou1984 - Pick Favorite Channels">
-        <eLabel position="0,0" size="1920,125" backgroundColor="#0f172a" zPosition="-1" />
-        <ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/SatMasterPro/plugin.png" position="48,18" size="180,90" alphatest="blend" />
-        <widget name="header" position="255,34" size="1580,55" font="Regular;38" foregroundColor="#38bdf8" backgroundColor="#0f172a" transparent="1" />
-        <eLabel position="48,155" size="1824,775" backgroundColor="#0f172a" zPosition="-1" />
-        <widget name="menu" position="75,180" size="1770,725" font="Regular;30" itemHeight="56" scrollbarMode="showOnDemand" backgroundColor="#0f172a" />
-        <widget name="key_red" position="48,965" size="430,70" font="Regular;28" halign="center" valign="center" backgroundColor="#991b1b" foregroundColor="#ffffff" />
-        <widget name="key_green" position="512,965" size="430,70" font="Regular;28" halign="center" valign="center" backgroundColor="#166534" foregroundColor="#ffffff" />
-        <widget name="key_yellow" position="976,965" size="430,70" font="Regular;28" halign="center" valign="center" backgroundColor="#854d0e" foregroundColor="#ffffff" />
-        <widget name="key_blue" position="1440,965" size="432,70" font="Regular;28" halign="center" valign="center" backgroundColor="#1e40af" foregroundColor="#ffffff" />
+    <screen name="SatMasterChannelPickerScreen" position="0,0" size="1920,1080" flags="wfNoBorder" backgroundColor="#050911" title="SatMaster Pro mizou1984 - Pick Favorite Channels">
+        <eLabel position="0,0" size="1920,138" backgroundColor="#0a1220" zPosition="-3" />
+        <eLabel position="0,0" size="1920,4" backgroundColor="#38bdf8" zPosition="-1" />
+        <eLabel position="0,135" size="1920,3" backgroundColor="#0284c7" zPosition="-1" />
+        <eLabel position="48,19" size="190,100" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="50,21" size="186,96" backgroundColor="#050911" zPosition="-1" />
+        <ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/SatMasterPro/plugin.png" position="53,24" size="180,90" alphatest="blend" />
+        <eLabel text="CHANNEL PICKER &amp; CUSTOM BOUQUET BUILDER" position="268,22" size="1580,28" font="Regular;20" foregroundColor="#38bdf8" backgroundColor="#0a1220" transparent="1" />
+        <widget name="header" position="268,52" size="1580,58" font="Regular;38" foregroundColor="#f8fafc" backgroundColor="#0a1220" transparent="1" />
+
+        <eLabel position="48,162" size="1824,762" backgroundColor="#1e293b" zPosition="-3" />
+        <eLabel position="50,164" size="1820,758" backgroundColor="#0b1322" zPosition="-2" />
+        <eLabel position="50,164" size="6,758" backgroundColor="#0ea5e9" zPosition="-1" />
+        <eLabel position="56,164" size="1814,44" backgroundColor="#0f1d32" zPosition="-1" />
+        <eLabel text="OK: SELECT CHANNEL  ·  YELLOW: FILTER HD/FTA  ·  BLUE: SEARCH NAME" position="80,172" size="1760,30" font="Regular;21" foregroundColor="#38bdf8" backgroundColor="#0f1d32" transparent="1" />
+        <eLabel position="56,208" size="1814,2" backgroundColor="#1e293b" zPosition="-1" />
+        <widget name="menu" position="80,224" size="1760,680" font="Regular;30" itemHeight="58" enableWrapAround="1" scrollbarMode="showOnDemand" backgroundColor="#0b1322" foregroundColor="#e2e8f0" backgroundColorSelected="#0284c7" foregroundColorSelected="#ffffff" />
+
+        <eLabel position="0,944" size="1920,136" backgroundColor="#080e1a" zPosition="-3" />
+        <eLabel position="0,944" size="1920,2" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="48,964" size="432,76" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="50,966" size="428,72" backgroundColor="#0f172a" zPosition="-1" />
+        <eLabel position="50,966" size="428,6" backgroundColor="#ef4444" zPosition="0" />
+        <widget name="key_red" position="56,974" size="416,60" font="Regular;28" halign="center" valign="center" foregroundColor="#f8fafc" transparent="1" zPosition="1" />
+
+        <eLabel position="512,964" size="432,76" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="514,966" size="428,72" backgroundColor="#0f172a" zPosition="-1" />
+        <eLabel position="514,966" size="428,6" backgroundColor="#22c55e" zPosition="0" />
+        <widget name="key_green" position="520,974" size="416,60" font="Regular;28" halign="center" valign="center" foregroundColor="#f8fafc" transparent="1" zPosition="1" />
+
+        <eLabel position="976,964" size="432,76" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="978,966" size="428,72" backgroundColor="#0f172a" zPosition="-1" />
+        <eLabel position="978,966" size="428,6" backgroundColor="#eab308" zPosition="0" />
+        <widget name="key_yellow" position="984,974" size="416,60" font="Regular;28" halign="center" valign="center" foregroundColor="#f8fafc" transparent="1" zPosition="1" />
+
+        <eLabel position="1440,964" size="432,76" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="1442,966" size="428,72" backgroundColor="#0f172a" zPosition="-1" />
+        <eLabel position="1442,966" size="428,6" backgroundColor="#3b82f6" zPosition="0" />
+        <widget name="key_blue" position="1448,974" size="416,60" font="Regular;28" halign="center" valign="center" foregroundColor="#f8fafc" transparent="1" zPosition="1" />
     </screen>
     """
     skin_hd = """
-    <screen name="SatMasterChannelPickerScreen" position="center,center" size="1080,650" title="SatMaster Pro mizou1984 - Pick Favorite Channels">
-        <widget name="header" position="30,20" size="1020,40" font="Regular;28" foregroundColor="#38bdf8" />
-        <widget name="menu" position="30,75" size="1020,480" font="Regular;22" itemHeight="42" scrollbarMode="showOnDemand" />
+    <screen name="SatMasterChannelPickerScreen" position="center,center" size="1080,650" backgroundColor="#050911" title="SatMaster Pro mizou1984 - Pick Favorite Channels">
+        <widget name="header" position="30,20" size="1020,40" font="Regular;28" foregroundColor="#38bdf8" transparent="1" />
+        <widget name="menu" position="30,75" size="1020,480" font="Regular;22" itemHeight="42" enableWrapAround="1" scrollbarMode="showOnDemand" backgroundColor="#0b1322" foregroundColor="#e2e8f0" backgroundColorSelected="#0284c7" foregroundColorSelected="#ffffff" />
         <widget name="key_red" position="30,585" size="240,42" font="Regular;21" halign="center" valign="center" backgroundColor="#991b1b" foregroundColor="#ffffff" />
         <widget name="key_green" position="295,585" size="240,42" font="Regular;21" halign="center" valign="center" backgroundColor="#166534" foregroundColor="#ffffff" />
         <widget name="key_yellow" position="560,585" size="240,42" font="Regular;21" halign="center" valign="center" backgroundColor="#854d0e" foregroundColor="#ffffff" />
@@ -1010,22 +1136,51 @@ class SatMasterChannelPickerScreen(Screen):
 # ---------------------------------------------------------------------------
 class SatMasterSatelliteScreen(Screen):
     skin = """
-    <screen name="SatMasterSatelliteScreen" position="0,0" size="1920,1080" flags="wfNoBorder" backgroundColor="#070b14" title="SatMaster Pro mizou1984 - Satellite Manager">
-        <eLabel position="0,0" size="1920,125" backgroundColor="#0f172a" zPosition="-1" />
-        <ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/SatMasterPro/plugin.png" position="48,18" size="180,90" alphatest="blend" />
-        <widget name="header" position="255,34" size="1580,55" font="Regular;38" foregroundColor="#38bdf8" backgroundColor="#0f172a" transparent="1" />
-        <eLabel position="48,155" size="1824,775" backgroundColor="#0f172a" zPosition="-1" />
-        <widget name="menu" position="75,180" size="1770,725" font="Regular;30" itemHeight="56" scrollbarMode="showOnDemand" backgroundColor="#0f172a" />
-        <widget name="key_red" position="48,965" size="430,70" font="Regular;28" halign="center" valign="center" backgroundColor="#991b1b" foregroundColor="#ffffff" />
-        <widget name="key_green" position="512,965" size="430,70" font="Regular;28" halign="center" valign="center" backgroundColor="#166534" foregroundColor="#ffffff" />
-        <widget name="key_yellow" position="976,965" size="430,70" font="Regular;28" halign="center" valign="center" backgroundColor="#854d0e" foregroundColor="#ffffff" />
-        <widget name="key_blue" position="1440,965" size="432,70" font="Regular;28" halign="center" valign="center" backgroundColor="#1e40af" foregroundColor="#ffffff" />
+    <screen name="SatMasterSatelliteScreen" position="0,0" size="1920,1080" flags="wfNoBorder" backgroundColor="#050911" title="SatMaster Pro mizou1984 - Satellite Manager">
+        <eLabel position="0,0" size="1920,138" backgroundColor="#0a1220" zPosition="-3" />
+        <eLabel position="0,0" size="1920,4" backgroundColor="#38bdf8" zPosition="-1" />
+        <eLabel position="0,135" size="1920,3" backgroundColor="#0284c7" zPosition="-1" />
+        <eLabel position="48,19" size="190,100" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="50,21" size="186,96" backgroundColor="#050911" zPosition="-1" />
+        <ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/SatMasterPro/plugin.png" position="53,24" size="180,90" alphatest="blend" />
+        <eLabel text="ORBITAL CATALOG &amp; TRANSPONDER SYNC (/etc/tuxbox/satellites.xml)" position="268,22" size="1580,28" font="Regular;20" foregroundColor="#38bdf8" backgroundColor="#0a1220" transparent="1" />
+        <widget name="header" position="268,52" size="1580,58" font="Regular;38" foregroundColor="#f8fafc" backgroundColor="#0a1220" transparent="1" />
+
+        <eLabel position="48,162" size="1824,762" backgroundColor="#1e293b" zPosition="-3" />
+        <eLabel position="50,164" size="1820,758" backgroundColor="#0b1322" zPosition="-2" />
+        <eLabel position="50,164" size="6,758" backgroundColor="#0ea5e9" zPosition="-1" />
+        <eLabel position="56,164" size="1814,44" backgroundColor="#0f1d32" zPosition="-1" />
+        <eLabel text="OK: INSPECT TRANSPONDERS  ·  GREEN: ADD TP  ·  YELLOW: SYNC GLOBAL  ·  BLUE: SCAN SAT" position="80,172" size="1760,30" font="Regular;21" foregroundColor="#38bdf8" backgroundColor="#0f1d32" transparent="1" />
+        <eLabel position="56,208" size="1814,2" backgroundColor="#1e293b" zPosition="-1" />
+        <widget name="menu" position="80,224" size="1760,680" font="Regular;30" itemHeight="58" enableWrapAround="1" scrollbarMode="showOnDemand" backgroundColor="#0b1322" foregroundColor="#e2e8f0" backgroundColorSelected="#0284c7" foregroundColorSelected="#ffffff" />
+
+        <eLabel position="0,944" size="1920,136" backgroundColor="#080e1a" zPosition="-3" />
+        <eLabel position="0,944" size="1920,2" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="48,964" size="432,76" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="50,966" size="428,72" backgroundColor="#0f172a" zPosition="-1" />
+        <eLabel position="50,966" size="428,6" backgroundColor="#ef4444" zPosition="0" />
+        <widget name="key_red" position="56,974" size="416,60" font="Regular;28" halign="center" valign="center" foregroundColor="#f8fafc" transparent="1" zPosition="1" />
+
+        <eLabel position="512,964" size="432,76" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="514,966" size="428,72" backgroundColor="#0f172a" zPosition="-1" />
+        <eLabel position="514,966" size="428,6" backgroundColor="#22c55e" zPosition="0" />
+        <widget name="key_green" position="520,974" size="416,60" font="Regular;28" halign="center" valign="center" foregroundColor="#f8fafc" transparent="1" zPosition="1" />
+
+        <eLabel position="976,964" size="432,76" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="978,966" size="428,72" backgroundColor="#0f172a" zPosition="-1" />
+        <eLabel position="978,966" size="428,6" backgroundColor="#eab308" zPosition="0" />
+        <widget name="key_yellow" position="984,974" size="416,60" font="Regular;28" halign="center" valign="center" foregroundColor="#f8fafc" transparent="1" zPosition="1" />
+
+        <eLabel position="1440,964" size="432,76" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="1442,966" size="428,72" backgroundColor="#0f172a" zPosition="-1" />
+        <eLabel position="1442,966" size="428,6" backgroundColor="#3b82f6" zPosition="0" />
+        <widget name="key_blue" position="1448,974" size="416,60" font="Regular;28" halign="center" valign="center" foregroundColor="#f8fafc" transparent="1" zPosition="1" />
     </screen>
     """
     skin_hd = """
-    <screen name="SatMasterSatelliteScreen" position="center,center" size="1080,650" title="SatMaster Pro mizou1984 - Satellite Manager">
-        <widget name="header" position="30,20" size="1020,40" font="Regular;28" foregroundColor="#38bdf8" />
-        <widget name="menu" position="30,75" size="1020,480" font="Regular;22" itemHeight="42" scrollbarMode="showOnDemand" />
+    <screen name="SatMasterSatelliteScreen" position="center,center" size="1080,650" backgroundColor="#050911" title="SatMaster Pro mizou1984 - Satellite Manager">
+        <widget name="header" position="30,20" size="1020,40" font="Regular;28" foregroundColor="#38bdf8" transparent="1" />
+        <widget name="menu" position="30,75" size="1020,480" font="Regular;22" itemHeight="42" enableWrapAround="1" scrollbarMode="showOnDemand" backgroundColor="#0b1322" foregroundColor="#e2e8f0" backgroundColorSelected="#0284c7" foregroundColorSelected="#ffffff" />
         <widget name="key_red" position="30,585" size="240,42" font="Regular;21" halign="center" valign="center" backgroundColor="#991b1b" foregroundColor="#ffffff" />
         <widget name="key_green" position="295,585" size="240,42" font="Regular;21" halign="center" valign="center" backgroundColor="#166534" foregroundColor="#ffffff" />
         <widget name="key_yellow" position="560,585" size="240,42" font="Regular;21" halign="center" valign="center" backgroundColor="#854d0e" foregroundColor="#ffffff" />
@@ -1105,12 +1260,20 @@ class SatMasterSatelliteScreen(Screen):
 
     def sync_global_catalog(self):
         try:
-            res = self.updater.sync_all_global_satellites(allow_web=True, force=True)
+            tuner_orbs = []
+            try:
+                from Components.NimManager import nimmanager
+                for idx in nimmanager.getNimListOfType("DVB-S"):
+                    for sat in (nimmanager.getSatListForNim(idx) or []):
+                        tuner_orbs.append(int(sat[0]))
+            except Exception:
+                pass
+            res = self.updater.sync_all_global_satellites(allow_web=True, force=True, target_orbs=tuner_orbs)
             self.satellites = self.sm.load_satellites()
             self._refresh()
             self.session.open(
                 MessageBox,
-                e2str("Synced {0} global satellites (+{1} satellites, +{2} transponders) from {3} into /etc/tuxbox/satellites.xml!".format(
+                e2str("Downloaded and installed {0} global satellites (+{1} new sats, +{2} new TPs) from {3} directly into your receiver!".format(
                     res["total_satellites"], res["added_sats"], res["added_tps"], res["source"]
                 )),
                 MessageBox.TYPE_INFO,
@@ -1192,15 +1355,31 @@ class SatMasterSatelliteScreen(Screen):
 
 class SatMasterAddTransponderScreen(ConfigListScreen, Screen):
     skin = """
-    <screen name="SatMasterAddTransponderScreen" position="center,center" size="1160,580" backgroundColor="#070b14" title="SatMaster Pro mizou1984 - Add Transponder">
-        <widget name="config" position="40,40" size="1080,410" font="Regular;30" itemHeight="54" />
-        <widget name="key_red" position="40,485" size="320,64" font="Regular;26" halign="center" valign="center" backgroundColor="#991b1b" foregroundColor="#ffffff" />
-        <widget name="key_green" position="390,485" size="320,64" font="Regular;26" halign="center" valign="center" backgroundColor="#166534" foregroundColor="#ffffff" />
+    <screen name="SatMasterAddTransponderScreen" position="center,center" size="1260,640" flags="wfNoBorder" backgroundColor="#050911" title="SatMaster Pro mizou1984 - Add Transponder">
+        <eLabel position="0,0" size="1260,640" backgroundColor="#0ea5e9" zPosition="-4" />
+        <eLabel position="3,3" size="1254,634" backgroundColor="#0a1220" zPosition="-3" />
+        <eLabel position="3,3" size="1254,88" backgroundColor="#0f1d32" zPosition="-2" />
+        <eLabel position="3,91" size="1254,2" backgroundColor="#1e293b" zPosition="-1" />
+        <eLabel text="ADD TRANSPONDER PARAMETERS" position="48,26" size="1164,46" font="Regular;34" foregroundColor="#38bdf8" backgroundColor="#0f1d32" transparent="1" />
+
+        <eLabel position="46,118" size="1168,386" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="48,120" size="1164,382" backgroundColor="#0b1322" zPosition="-1" />
+        <widget name="config" position="68,136" size="1124,350" font="Regular;30" itemHeight="60" enableWrapAround="1" scrollbarMode="showOnDemand" backgroundColor="#0b1322" foregroundColor="#e2e8f0" backgroundColorSelected="#0284c7" foregroundColorSelected="#ffffff" />
+
+        <eLabel position="46,530" size="380,74" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="48,532" size="376,70" backgroundColor="#0f172a" zPosition="-1" />
+        <eLabel position="48,532" size="376,6" backgroundColor="#ef4444" zPosition="0" />
+        <widget name="key_red" position="54,540" size="364,58" font="Regular;28" halign="center" valign="center" foregroundColor="#f8fafc" transparent="1" zPosition="1" />
+
+        <eLabel position="456,530" size="380,74" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="458,532" size="376,70" backgroundColor="#0f172a" zPosition="-1" />
+        <eLabel position="458,532" size="376,6" backgroundColor="#22c55e" zPosition="0" />
+        <widget name="key_green" position="464,540" size="364,58" font="Regular;28" halign="center" valign="center" foregroundColor="#f8fafc" transparent="1" zPosition="1" />
     </screen>
     """
     skin_hd = """
-    <screen name="SatMasterAddTransponderScreen" position="center,center" size="780,420" backgroundColor="#070b14" title="SatMaster Pro mizou1984 - Add Transponder">
-        <widget name="config" position="25,25" size="730,290" itemHeight="40" />
+    <screen name="SatMasterAddTransponderScreen" position="center,center" size="780,420" backgroundColor="#050911" title="SatMaster Pro mizou1984 - Add Transponder">
+        <widget name="config" position="25,25" size="730,290" itemHeight="40" enableWrapAround="1" backgroundColor="#0b1322" foregroundColor="#e2e8f0" backgroundColorSelected="#0284c7" foregroundColorSelected="#ffffff" />
         <widget name="key_red" position="25,345" size="220,42" font="Regular;21" halign="center" valign="center" backgroundColor="#991b1b" foregroundColor="#ffffff" />
         <widget name="key_green" position="265,345" size="220,42" font="Regular;21" halign="center" valign="center" backgroundColor="#166534" foregroundColor="#ffffff" />
     </screen>
@@ -1212,11 +1391,11 @@ class SatMasterAddTransponderScreen(ConfigListScreen, Screen):
         Screen.__init__(self, session)
         self.sat_idx = sat_idx
         self.satellites = satellites
-        self.cfg_freq = ConfigInteger(default=11747, limits=(3400, 12750))
-        self.cfg_sr = ConfigInteger(default=27500, limits=(1000, 45000))
-        self.cfg_pol = ConfigSelection(default="1", choices=[("0", "H"), ("1", "V")])
+        self.cfg_freq = ConfigInteger(default=11747, limits=(3000, 13000))
+        self.cfg_sr = ConfigInteger(default=27500, limits=(200, 65000))
+        self.cfg_pol = ConfigSelection(default="1", choices=[("0", "H"), ("1", "V"), ("2", "L"), ("3", "R")])
         self.cfg_sys = ConfigSelection(default="1", choices=[("0", "DVB-S"), ("1", "DVB-S2")])
-        self.cfg_mod = ConfigSelection(default="2", choices=[("1", "QPSK"), ("2", "8PSK")])
+        self.cfg_mod = ConfigSelection(default="2", choices=[("1", "QPSK"), ("2", "8PSK"), ("4", "16APSK"), ("5", "32APSK")])
         rows = [
             getConfigListEntry(e2str("Frequency (MHz)"), self.cfg_freq),
             getConfigListEntry(e2str("Symbol Rate (kSym/s)"), self.cfg_sr),
@@ -1249,22 +1428,51 @@ class SatMasterAddTransponderScreen(ConfigListScreen, Screen):
 # ---------------------------------------------------------------------------
 class SatMasterBackupScreen(Screen):
     skin = """
-    <screen name="SatMasterBackupScreen" position="0,0" size="1920,1080" flags="wfNoBorder" backgroundColor="#070b14" title="SatMaster Pro mizou1984 - Backups">
-        <eLabel position="0,0" size="1920,125" backgroundColor="#0f172a" zPosition="-1" />
-        <ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/SatMasterPro/plugin.png" position="48,18" size="180,90" alphatest="blend" />
-        <widget name="header" position="255,34" size="1580,55" font="Regular;38" foregroundColor="#38bdf8" backgroundColor="#0f172a" transparent="1" />
-        <eLabel position="48,155" size="1824,775" backgroundColor="#0f172a" zPosition="-1" />
-        <widget name="menu" position="75,180" size="1770,725" font="Regular;30" itemHeight="56" scrollbarMode="showOnDemand" backgroundColor="#0f172a" />
-        <widget name="key_red" position="48,965" size="430,70" font="Regular;28" halign="center" valign="center" backgroundColor="#991b1b" foregroundColor="#ffffff" />
-        <widget name="key_green" position="512,965" size="430,70" font="Regular;28" halign="center" valign="center" backgroundColor="#166534" foregroundColor="#ffffff" />
-        <widget name="key_yellow" position="976,965" size="430,70" font="Regular;28" halign="center" valign="center" backgroundColor="#854d0e" foregroundColor="#ffffff" />
-        <widget name="key_blue" position="1440,965" size="432,70" font="Regular;28" halign="center" valign="center" backgroundColor="#1e40af" foregroundColor="#ffffff" />
+    <screen name="SatMasterBackupScreen" position="0,0" size="1920,1080" flags="wfNoBorder" backgroundColor="#050911" title="SatMaster Pro mizou1984 - Backups">
+        <eLabel position="0,0" size="1920,138" backgroundColor="#0a1220" zPosition="-3" />
+        <eLabel position="0,0" size="1920,4" backgroundColor="#38bdf8" zPosition="-1" />
+        <eLabel position="0,135" size="1920,3" backgroundColor="#0284c7" zPosition="-1" />
+        <eLabel position="48,19" size="190,100" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="50,21" size="186,96" backgroundColor="#050911" zPosition="-1" />
+        <ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/SatMasterPro/plugin.png" position="53,24" size="180,90" alphatest="blend" />
+        <eLabel text="CHANNEL, BOUQUET &amp; SATELLITE BACKUP VAULT" position="268,22" size="1580,28" font="Regular;20" foregroundColor="#38bdf8" backgroundColor="#0a1220" transparent="1" />
+        <widget name="header" position="268,52" size="1580,58" font="Regular;38" foregroundColor="#f8fafc" backgroundColor="#0a1220" transparent="1" />
+
+        <eLabel position="48,162" size="1824,762" backgroundColor="#1e293b" zPosition="-3" />
+        <eLabel position="50,164" size="1820,758" backgroundColor="#0b1322" zPosition="-2" />
+        <eLabel position="50,164" size="6,758" backgroundColor="#10b981" zPosition="-1" />
+        <eLabel position="56,164" size="1814,44" backgroundColor="#0f1d32" zPosition="-1" />
+        <eLabel text="COMPRESSED .TAR.GZ ARCHIVES  ·  PRESS OK OR YELLOW TO RESTORE" position="80,172" size="1760,30" font="Regular;21" foregroundColor="#34d399" backgroundColor="#0f1d32" transparent="1" />
+        <eLabel position="56,208" size="1814,2" backgroundColor="#1e293b" zPosition="-1" />
+        <widget name="menu" position="80,224" size="1760,680" font="Regular;30" itemHeight="58" enableWrapAround="1" scrollbarMode="showOnDemand" backgroundColor="#0b1322" foregroundColor="#e2e8f0" backgroundColorSelected="#0284c7" foregroundColorSelected="#ffffff" />
+
+        <eLabel position="0,944" size="1920,136" backgroundColor="#080e1a" zPosition="-3" />
+        <eLabel position="0,944" size="1920,2" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="48,964" size="432,76" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="50,966" size="428,72" backgroundColor="#0f172a" zPosition="-1" />
+        <eLabel position="50,966" size="428,6" backgroundColor="#ef4444" zPosition="0" />
+        <widget name="key_red" position="56,974" size="416,60" font="Regular;28" halign="center" valign="center" foregroundColor="#f8fafc" transparent="1" zPosition="1" />
+
+        <eLabel position="512,964" size="432,76" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="514,966" size="428,72" backgroundColor="#0f172a" zPosition="-1" />
+        <eLabel position="514,966" size="428,6" backgroundColor="#22c55e" zPosition="0" />
+        <widget name="key_green" position="520,974" size="416,60" font="Regular;28" halign="center" valign="center" foregroundColor="#f8fafc" transparent="1" zPosition="1" />
+
+        <eLabel position="976,964" size="432,76" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="978,966" size="428,72" backgroundColor="#0f172a" zPosition="-1" />
+        <eLabel position="978,966" size="428,6" backgroundColor="#eab308" zPosition="0" />
+        <widget name="key_yellow" position="984,974" size="416,60" font="Regular;28" halign="center" valign="center" foregroundColor="#f8fafc" transparent="1" zPosition="1" />
+
+        <eLabel position="1440,964" size="432,76" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="1442,966" size="428,72" backgroundColor="#0f172a" zPosition="-1" />
+        <eLabel position="1442,966" size="428,6" backgroundColor="#3b82f6" zPosition="0" />
+        <widget name="key_blue" position="1448,974" size="416,60" font="Regular;28" halign="center" valign="center" foregroundColor="#f8fafc" transparent="1" zPosition="1" />
     </screen>
     """
     skin_hd = """
-    <screen name="SatMasterBackupScreen" position="center,center" size="1020,620" title="SatMaster Pro mizou1984 - Backups">
-        <widget name="header" position="30,20" size="960,40" font="Regular;28" foregroundColor="#38bdf8" />
-        <widget name="menu" position="30,75" size="960,450" font="Regular;22" itemHeight="42" scrollbarMode="showOnDemand" />
+    <screen name="SatMasterBackupScreen" position="center,center" size="1020,620" backgroundColor="#050911" title="SatMaster Pro mizou1984 - Backups">
+        <widget name="header" position="30,20" size="960,40" font="Regular;28" foregroundColor="#38bdf8" transparent="1" />
+        <widget name="menu" position="30,75" size="960,450" font="Regular;22" itemHeight="42" enableWrapAround="1" scrollbarMode="showOnDemand" backgroundColor="#0b1322" foregroundColor="#e2e8f0" backgroundColorSelected="#0284c7" foregroundColorSelected="#ffffff" />
         <widget name="key_red" position="30,555" size="220,42" font="Regular;21" halign="center" valign="center" backgroundColor="#991b1b" foregroundColor="#ffffff" />
         <widget name="key_green" position="275,555" size="220,42" font="Regular;21" halign="center" valign="center" backgroundColor="#166534" foregroundColor="#ffffff" />
         <widget name="key_yellow" position="520,555" size="220,42" font="Regular;21" halign="center" valign="center" backgroundColor="#854d0e" foregroundColor="#ffffff" />
@@ -1341,20 +1549,41 @@ class SatMasterBackupScreen(Screen):
 # ---------------------------------------------------------------------------
 class SatMasterSettingsScreen(ConfigListScreen, Screen):
     skin = """
-    <screen name="SatMasterSettingsScreen" position="0,0" size="1920,1080" flags="wfNoBorder" backgroundColor="#070b14" title="SatMaster Pro mizou1984 - Settings">
-        <eLabel position="0,0" size="1920,125" backgroundColor="#0f172a" zPosition="-1" />
-        <ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/SatMasterPro/plugin.png" position="48,18" size="180,90" alphatest="blend" />
-        <widget name="header" position="255,34" size="1580,55" font="Regular;38" foregroundColor="#38bdf8" backgroundColor="#0f172a" transparent="1" />
-        <eLabel position="48,155" size="1824,775" backgroundColor="#0f172a" zPosition="-1" />
-        <widget name="config" position="80,185" size="1760,715" font="Regular;30" itemHeight="58" scrollbarMode="showOnDemand" backgroundColor="#0f172a" />
-        <widget name="key_red" position="48,965" size="430,70" font="Regular;28" halign="center" valign="center" backgroundColor="#991b1b" foregroundColor="#ffffff" />
-        <widget name="key_green" position="512,965" size="430,70" font="Regular;28" halign="center" valign="center" backgroundColor="#166534" foregroundColor="#ffffff" />
+    <screen name="SatMasterSettingsScreen" position="0,0" size="1920,1080" flags="wfNoBorder" backgroundColor="#050911" title="SatMaster Pro mizou1984 - Settings">
+        <eLabel position="0,0" size="1920,138" backgroundColor="#0a1220" zPosition="-3" />
+        <eLabel position="0,0" size="1920,4" backgroundColor="#38bdf8" zPosition="-1" />
+        <eLabel position="0,135" size="1920,3" backgroundColor="#0284c7" zPosition="-1" />
+        <eLabel position="48,19" size="190,100" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="50,21" size="186,96" backgroundColor="#050911" zPosition="-1" />
+        <ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/SatMasterPro/plugin.png" position="53,24" size="180,90" alphatest="blend" />
+        <eLabel text="GLOBAL PREFERENCES · LANGUAGE · PERIODIC SYNC · BOUQUET ENGINE" position="268,22" size="1580,28" font="Regular;20" foregroundColor="#38bdf8" backgroundColor="#0a1220" transparent="1" />
+        <widget name="header" position="268,52" size="1580,58" font="Regular;38" foregroundColor="#f8fafc" backgroundColor="#0a1220" transparent="1" />
+
+        <eLabel position="48,162" size="1824,762" backgroundColor="#1e293b" zPosition="-3" />
+        <eLabel position="50,164" size="1820,758" backgroundColor="#0b1322" zPosition="-2" />
+        <eLabel position="50,164" size="6,758" backgroundColor="#0ea5e9" zPosition="-1" />
+        <eLabel position="56,164" size="1814,44" backgroundColor="#0f1d32" zPosition="-1" />
+        <eLabel text="USE LEFT/RIGHT ARROWS TO MODIFY VALUES · PRESS GREEN OR OK TO SAVE" position="80,172" size="1760,30" font="Regular;21" foregroundColor="#38bdf8" backgroundColor="#0f1d32" transparent="1" />
+        <eLabel position="56,208" size="1814,2" backgroundColor="#1e293b" zPosition="-1" />
+        <widget name="config" position="80,224" size="1760,680" font="Regular;30" itemHeight="58" enableWrapAround="1" scrollbarMode="showOnDemand" backgroundColor="#0b1322" foregroundColor="#e2e8f0" backgroundColorSelected="#0284c7" foregroundColorSelected="#ffffff" />
+
+        <eLabel position="0,944" size="1920,136" backgroundColor="#080e1a" zPosition="-3" />
+        <eLabel position="0,944" size="1920,2" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="48,964" size="432,76" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="50,966" size="428,72" backgroundColor="#0f172a" zPosition="-1" />
+        <eLabel position="50,966" size="428,6" backgroundColor="#ef4444" zPosition="0" />
+        <widget name="key_red" position="56,974" size="416,60" font="Regular;28" halign="center" valign="center" foregroundColor="#f8fafc" transparent="1" zPosition="1" />
+
+        <eLabel position="512,964" size="432,76" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="514,966" size="428,72" backgroundColor="#0f172a" zPosition="-1" />
+        <eLabel position="514,966" size="428,6" backgroundColor="#22c55e" zPosition="0" />
+        <widget name="key_green" position="520,974" size="416,60" font="Regular;28" halign="center" valign="center" foregroundColor="#f8fafc" transparent="1" zPosition="1" />
     </screen>
     """
     skin_hd = """
-    <screen name="SatMasterSettingsScreen" position="center,center" size="980,520" title="SatMaster Pro mizou1984 - Settings">
-        <widget name="header" position="30,20" size="920,40" font="Regular;28" foregroundColor="#38bdf8" />
-        <widget name="config" position="30,75" size="920,340" itemHeight="42" />
+    <screen name="SatMasterSettingsScreen" position="center,center" size="980,520" backgroundColor="#050911" title="SatMaster Pro mizou1984 - Settings">
+        <widget name="header" position="30,20" size="920,40" font="Regular;28" foregroundColor="#38bdf8" transparent="1" />
+        <widget name="config" position="30,75" size="920,340" itemHeight="42" enableWrapAround="1" backgroundColor="#0b1322" foregroundColor="#e2e8f0" backgroundColorSelected="#0284c7" foregroundColorSelected="#ffffff" />
         <widget name="key_red" position="30,445" size="240,42" font="Regular;21" halign="center" valign="center" backgroundColor="#991b1b" foregroundColor="#ffffff" />
         <widget name="key_green" position="295,445" size="240,42" font="Regular;21" halign="center" valign="center" backgroundColor="#166534" foregroundColor="#ffffff" />
     </screen>
@@ -1402,36 +1631,75 @@ class SatMasterSettingsScreen(ConfigListScreen, Screen):
 # ---------------------------------------------------------------------------
 class SatMasterMainScreen(Screen):
     skin = """
-    <screen name="SatMasterMainScreen" position="0,0" size="1920,1080" flags="wfNoBorder" backgroundColor="#070b14" title="SatMaster Pro mizou1984">
-        <eLabel position="0,0" size="1920,130" backgroundColor="#0f172a" zPosition="-1" />
-        <ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/SatMasterPro/plugin.png" position="48,20" size="180,90" alphatest="blend" />
-        <widget name="header" position="255,22" size="1050,52" font="Regular;42" foregroundColor="#f8fafc" backgroundColor="#0f172a" transparent="1" />
-        <widget name="subtitle" position="255,78" size="1050,34" font="Regular;24" foregroundColor="#38bdf8" backgroundColor="#0f172a" transparent="1" />
-        <widget name="status" position="1280,44" size="590,42" font="Regular;26" halign="right" foregroundColor="#94a3b8" backgroundColor="#0f172a" transparent="1" />
+    <screen name="SatMasterMainScreen" position="0,0" size="1920,1080" flags="wfNoBorder" backgroundColor="#050911" title="SatMaster Pro mizou1984">
+        <eLabel position="0,0" size="1920,142" backgroundColor="#0a1220" zPosition="-3" />
+        <eLabel position="0,0" size="1920,4" backgroundColor="#38bdf8" zPosition="-1" />
+        <eLabel position="0,139" size="1920,3" backgroundColor="#0284c7" zPosition="-1" />
+        <eLabel position="48,21" size="190,100" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="50,23" size="186,96" backgroundColor="#050911" zPosition="-1" />
+        <ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/SatMasterPro/plugin.png" position="53,26" size="180,90" alphatest="blend" />
+        <widget name="header" position="266,22" size="960,54" font="Regular;44" foregroundColor="#f8fafc" backgroundColor="#0a1220" transparent="1" />
+        <widget name="subtitle" position="266,80" size="960,36" font="Regular;25" foregroundColor="#38bdf8" backgroundColor="#0a1220" transparent="1" />
 
-        <eLabel position="48,162" size="920,768" backgroundColor="#0f172a" zPosition="-1" />
-        <widget name="menu" position="72,188" size="872,715" font="Regular;33" itemHeight="82" scrollbarMode="showOnDemand" backgroundColor="#0f172a" />
+        <eLabel position="1254,32" size="618,78" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="1256,34" size="614,74" backgroundColor="#0f1d32" zPosition="-1" />
+        <eLabel position="1256,34" size="6,74" backgroundColor="#10b981" zPosition="0" />
+        <widget name="status" position="1276,44" size="580,54" font="Regular;26" halign="center" valign="center" foregroundColor="#e2e8f0" backgroundColor="#0f1d32" transparent="1" zPosition="1" />
 
-        <eLabel position="1000,162" size="872,768" backgroundColor="#111827" zPosition="-1" />
-        <widget name="help_title" position="1036,195" size="800,48" font="Regular;34" foregroundColor="#38bdf8" backgroundColor="#111827" transparent="1" />
-        <widget name="help_panel" position="1036,265" size="800,430" font="Regular;28" foregroundColor="#e2e8f0" backgroundColor="#111827" transparent="1" />
-        <widget name="box_meta" position="1036,735" size="800,160" font="Regular;24" foregroundColor="#94a3b8" backgroundColor="#111827" transparent="1" />
+        <eLabel position="48,166" size="914,758" backgroundColor="#1e293b" zPosition="-3" />
+        <eLabel position="50,168" size="910,754" backgroundColor="#0b1322" zPosition="-2" />
+        <eLabel position="50,168" size="6,754" backgroundColor="#0ea5e9" zPosition="-1" />
+        <eLabel position="56,168" size="904,44" backgroundColor="#0f1d32" zPosition="-1" />
+        <eLabel text="MAIN CONTROL CENTER" position="80,176" size="850,30" font="Regular;21" foregroundColor="#38bdf8" backgroundColor="#0f1d32" transparent="1" />
+        <eLabel position="56,212" size="904,2" backgroundColor="#1e293b" zPosition="-1" />
+        <widget name="menu" position="72,226" size="866,680" font="Regular;31" itemHeight="61" enableWrapAround="1" scrollbarMode="showOnDemand" backgroundColor="#0b1322" foregroundColor="#e2e8f0" backgroundColorSelected="#0284c7" foregroundColorSelected="#ffffff" />
 
-        <widget name="key_red" position="48,965" size="430,70" font="Regular;28" halign="center" valign="center" backgroundColor="#991b1b" foregroundColor="#ffffff" />
-        <widget name="key_green" position="512,965" size="430,70" font="Regular;28" halign="center" valign="center" backgroundColor="#166534" foregroundColor="#ffffff" />
-        <widget name="key_yellow" position="976,965" size="430,70" font="Regular;28" halign="center" valign="center" backgroundColor="#854d0e" foregroundColor="#ffffff" />
-        <widget name="key_blue" position="1440,965" size="432,70" font="Regular;28" halign="center" valign="center" backgroundColor="#1e40af" foregroundColor="#ffffff" />
+        <eLabel position="994,166" size="878,758" backgroundColor="#1e293b" zPosition="-3" />
+        <eLabel position="996,168" size="874,754" backgroundColor="#09101d" zPosition="-2" />
+        <eLabel position="996,168" size="874,5" backgroundColor="#38bdf8" zPosition="-1" />
+        <eLabel text="SELECTED MODULE OVERVIEW" position="1028,188" size="810,28" font="Regular;20" foregroundColor="#64748b" backgroundColor="#09101d" transparent="1" />
+        <widget name="help_title" position="1028,224" size="810,50" font="Regular;35" foregroundColor="#38bdf8" backgroundColor="#09101d" transparent="1" />
+        <eLabel position="1028,286" size="810,2" backgroundColor="#1e293b" zPosition="-1" />
+        <widget name="help_panel" position="1028,310" size="810,378" font="Regular;28" foregroundColor="#e2e8f0" backgroundColor="#09101d" transparent="1" />
+
+        <eLabel position="1026,706" size="814,190" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="1028,708" size="810,186" backgroundColor="#0f172a" zPosition="-1" />
+        <eLabel position="1028,708" size="810,4" backgroundColor="#10b981" zPosition="0" />
+        <eLabel text="RECEIVER DIAGNOSTICS" position="1050,722" size="766,28" font="Regular;20" foregroundColor="#34d399" backgroundColor="#0f172a" transparent="1" />
+        <widget name="box_meta" position="1050,756" size="766,126" font="Regular;24" foregroundColor="#cbd5e1" backgroundColor="#0f172a" transparent="1" />
+
+        <eLabel position="0,944" size="1920,136" backgroundColor="#080e1a" zPosition="-3" />
+        <eLabel position="0,944" size="1920,2" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="48,964" size="432,76" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="50,966" size="428,72" backgroundColor="#0f172a" zPosition="-1" />
+        <eLabel position="50,966" size="428,6" backgroundColor="#ef4444" zPosition="0" />
+        <widget name="key_red" position="56,974" size="416,60" font="Regular;28" halign="center" valign="center" foregroundColor="#f8fafc" transparent="1" zPosition="1" />
+
+        <eLabel position="512,964" size="432,76" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="514,966" size="428,72" backgroundColor="#0f172a" zPosition="-1" />
+        <eLabel position="514,966" size="428,6" backgroundColor="#22c55e" zPosition="0" />
+        <widget name="key_green" position="520,974" size="416,60" font="Regular;28" halign="center" valign="center" foregroundColor="#f8fafc" transparent="1" zPosition="1" />
+
+        <eLabel position="976,964" size="432,76" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="978,966" size="428,72" backgroundColor="#0f172a" zPosition="-1" />
+        <eLabel position="978,966" size="428,6" backgroundColor="#eab308" zPosition="0" />
+        <widget name="key_yellow" position="984,974" size="416,60" font="Regular;28" halign="center" valign="center" foregroundColor="#f8fafc" transparent="1" zPosition="1" />
+
+        <eLabel position="1440,964" size="432,76" backgroundColor="#1e293b" zPosition="-2" />
+        <eLabel position="1442,966" size="428,72" backgroundColor="#0f172a" zPosition="-1" />
+        <eLabel position="1442,966" size="428,6" backgroundColor="#3b82f6" zPosition="0" />
+        <widget name="key_blue" position="1448,974" size="416,60" font="Regular;28" halign="center" valign="center" foregroundColor="#f8fafc" transparent="1" zPosition="1" />
     </screen>
     """
     skin_hd = """
-    <screen name="SatMasterMainScreen" position="center,center" size="1120,660" title="SatMaster Pro mizou1984">
-        <widget name="header" position="30,18" size="700,40" font="Regular;28" foregroundColor="#38bdf8" />
-        <widget name="subtitle" position="30,54" size="700,26" font="Regular;18" foregroundColor="#94a3b8" />
-        <widget name="menu" position="30,92" size="560,440" font="Regular;23" itemHeight="48" scrollbarMode="showOnDemand" />
-        <widget name="help_title" position="615,92" size="475,36" font="Regular;24" foregroundColor="#38bdf8" />
-        <widget name="help_panel" position="615,134" size="475,280" font="Regular;21" foregroundColor="#cbd5e1" />
-        <widget name="box_meta" position="615,425" size="475,105" font="Regular;18" foregroundColor="#94a3b8" />
-        <widget name="status" position="30,548" size="1060,36" font="Regular;20" foregroundColor="#94a3b8" />
+    <screen name="SatMasterMainScreen" position="center,center" size="1120,660" backgroundColor="#050911" title="SatMaster Pro mizou1984">
+        <widget name="header" position="30,18" size="700,40" font="Regular;28" foregroundColor="#38bdf8" transparent="1" />
+        <widget name="subtitle" position="30,54" size="700,26" font="Regular;18" foregroundColor="#94a3b8" transparent="1" />
+        <widget name="menu" position="30,92" size="560,440" font="Regular;23" itemHeight="48" enableWrapAround="1" scrollbarMode="showOnDemand" backgroundColor="#0b1322" foregroundColor="#e2e8f0" backgroundColorSelected="#0284c7" foregroundColorSelected="#ffffff" />
+        <widget name="help_title" position="615,92" size="475,36" font="Regular;24" foregroundColor="#38bdf8" transparent="1" />
+        <widget name="help_panel" position="615,134" size="475,280" font="Regular;21" foregroundColor="#cbd5e1" transparent="1" />
+        <widget name="box_meta" position="615,425" size="475,105" font="Regular;18" foregroundColor="#94a3b8" transparent="1" />
+        <widget name="status" position="30,548" size="1060,36" font="Regular;20" foregroundColor="#94a3b8" transparent="1" />
         <widget name="key_red" position="30,598" size="245,42" font="Regular;21" halign="center" valign="center" backgroundColor="#991b1b" foregroundColor="#ffffff" />
         <widget name="key_green" position="300,598" size="245,42" font="Regular;21" halign="center" valign="center" backgroundColor="#166534" foregroundColor="#ffffff" />
         <widget name="key_yellow" position="570,598" size="245,42" font="Regular;21" halign="center" valign="center" backgroundColor="#854d0e" foregroundColor="#ffffff" />
@@ -1590,22 +1858,39 @@ class SatMasterMainScreen(Screen):
         elif action == "diagnostics":
             self.show_diagnostics()
 
-    def _collect_configured_satellites(self):
+    def _collect_tuner_satellites(self):
+        """Collects ONLY the satellites currently configured in active DVB-S Tuners (NimManager)."""
         found = []
         seen_norms = set()
-        default_slot = 0
         try:
             from Components.NimManager import nimmanager
             dvbs_nims = nimmanager.getNimListOfType("DVB-S")
-            if dvbs_nims:
-                default_slot = int(dvbs_nims[0])
             for idx in dvbs_nims:
+                try:
+                    nim = nimmanager.nim_slots[idx]
+                    if str(nim.config.configMode.value) == "nothing":
+                        continue
+                except Exception:
+                    pass
                 for sat in (nimmanager.getSatListForNim(idx) or []):
                     orb = int(sat[0])
                     norm = normalize_orb_pos(orb)
                     if norm not in seen_norms:
                         seen_norms.add(norm)
                         found.append((int(idx), orb, str(sat[1])))
+        except Exception:
+            pass
+        return found
+
+    def _collect_configured_satellites(self):
+        found = list(self._collect_tuner_satellites())
+        seen_norms = set(normalize_orb_pos(item[1]) for item in found)
+        default_slot = found[0][0] if found else 0
+        try:
+            from Components.NimManager import nimmanager
+            dvbs_nims = nimmanager.getNimListOfType("DVB-S")
+            if dvbs_nims:
+                default_slot = int(dvbs_nims[0])
         except Exception:
             pass
         try:
@@ -1617,30 +1902,35 @@ class SatMasterMainScreen(Screen):
                     found.append((default_slot, orb, str(sat.get("name", "Satellite"))))
         except Exception:
             pass
-        for orb_pos, sat_name in sorted(BUILTIN_SATELLITE_CATALOG_NAMES.items()):
-            norm = normalize_orb_pos(orb_pos)
-            if norm not in seen_norms:
-                seen_norms.add(norm)
-                found.append((default_slot, int(orb_pos), sat_name))
+        if not found:
+            for orb_pos, sat_name in sorted(BUILTIN_SATELLITE_CATALOG_NAMES.items()):
+                norm = normalize_orb_pos(orb_pos)
+                if norm not in seen_norms:
+                    seen_norms.add(norm)
+                    found.append((default_slot, int(orb_pos), sat_name))
         if not found:
             found.append((0, -70, "Nilesat 7.0W"))
         return found
 
     def _find_first_active_tuner_and_sat(self):
-        sats = self._collect_configured_satellites()
+        sats = self._collect_tuner_satellites() or self._collect_configured_satellites()
         return sats[0]
 
     def run_sync_global_all_sats(self):
         updater = TransponderAIUpdater(feed_url=config.plugins.satmasterpro.ai_feed_url.value)
-        catalog_sync = updater.sync_all_global_satellites(allow_web=True, force=True)
-        sats = self._collect_configured_satellites()
+        tuner_sats = self._collect_tuner_satellites()
+        sats_to_sync = tuner_sats or self._collect_configured_satellites()
+        target_orbs = [s[1] for s in sats_to_sync]
+
+        catalog_sync = updater.sync_all_global_satellites(allow_web=True, force=True, target_orbs=target_orbs)
         total_added = int(catalog_sync.get("added_tps", 0))
         total_candidates = 0
         first_pending = None
         summary_lines = []
         if catalog_sync.get("added_sats", 0) > 0:
-            summary_lines.append("Catalog: +{0} satellites added".format(catalog_sync["added_sats"]))
-        for idx, (slot, orb_pos, sat_name) in enumerate(sats[:6]):
+            summary_lines.append("Catalog: +{0} satellites installed".format(catalog_sync["added_sats"]))
+
+        for slot, orb_pos, sat_name in sats_to_sync:
             res = updater.check_and_update_satellite(
                 orb_pos=orb_pos,
                 sat_name=sat_name,
@@ -1652,59 +1942,126 @@ class SatMasterMainScreen(Screen):
             total_added += len(added)
             total_candidates += int(res.get("all_candidates_count", 0))
             if added:
-                summary_lines.append("{0}: +{1} new TP".format(res.get("satellite_name", sat_name), len(added)))
+                summary_lines.append("{0}: +{1} new TP installed".format(res.get("satellite_name", sat_name), len(added)))
                 if first_pending is None:
                     first_pending = {"slot": slot, "orb_pos": res["orbital_pos"], "added": added, "sat_name": res.get("satellite_name", sat_name)}
+
+        updater.sm.reload_receiver_satellites()
+        try:
+            self._build_menu()
+        except Exception:
+            pass
+
         if first_pending:
             self._ai_pending = first_pending
             msg = (
-                "Global Websites Sync complete ({0} total satellites, {1} TPs checked):\n"
-                "{2}\n\n"
-                "Added {3} new transponders to satellites.xml! Scan {4} new frequencies now?"
+                "Global Sync Complete — All new transponders installed directly in your receiver!\n"
+                "({0} satellites in satellites.xml · {1} live TPs checked · +{2} new TPs installed)\n"
+                "{3}\n\n"
+                "Scan new transponders on {4} right now?"
             ).format(
-                catalog_sync.get("total_satellites", len(sats)),
+                catalog_sync.get("total_satellites", len(sats_to_sync)),
                 total_candidates,
-                "\n".join(summary_lines[:5]),
                 total_added,
+                "\n".join(summary_lines[:6]),
                 first_pending["sat_name"],
             )
             self.session.openWithCallback(self._confirm_ai_tp_scan, MessageBox, e2str(msg), MessageBox.TYPE_YESNO)
         else:
-            slot0, orb0, name0 = sats[0]
+            slot0, orb0, name0 = sats_to_sync[0]
             all_tps0 = updater.get_satellite_transponders(orb0)
             self._ai_pending = {"slot": slot0, "orb_pos": orb0, "added": all_tps0, "sat_name": name0}
             self.session.openWithCallback(
                 self._confirm_ai_tp_scan,
                 MessageBox,
-                e2str("Synced {0} global satellites ({1} TPs checked). All frequencies in satellites.xml are up to date! Scan all {2} TPs on {3} now?".format(
-                    catalog_sync.get("total_satellites", len(sats)), total_candidates, len(all_tps0), name0
-                )),
+                e2str(
+                    "Global Sync Complete — {0} satellites & {1} TPs verified and installed directly in your receiver!\n\n"
+                    "Scan all {2} TPs on {3} now?"
+                ).format(
+                    catalog_sync.get("total_satellites", len(sats_to_sync)),
+                    total_candidates,
+                    len(all_tps0),
+                    name0,
+                ),
                 MessageBox.TYPE_YESNO,
             )
 
     def run_ai_tp_auto_update(self):
-        sats = self._collect_configured_satellites()
-        if len(sats) > 1:
+        tuner_sats = self._collect_tuner_satellites()
+        if not tuner_sats:
+            has_nim = False
+            try:
+                from Components.NimManager import nimmanager
+                if nimmanager is not None:
+                    has_nim = True
+            except Exception:
+                has_nim = False
+            if has_nim:
+                self.session.open(
+                    MessageBox,
+                    e2str("No satellites configured in Tuner! Please configure your Tuner first (Setup -> Tuners)."),
+                    MessageBox.TYPE_INFO,
+                )
+                return
+            tuner_sats = self._collect_configured_satellites()
+
+        if len(tuner_sats) > 1:
             try:
                 from Screens.ChoiceBox import ChoiceBox
-                choice_list = [(e2str("{0}".format(s[2])), s) for s in sats[:30]]
+                choice_list = [
+                    (e2str("★ " + _("Auto-Update ALL Tuner Satellites") + " ({0})".format(len(tuner_sats))), ("ALL_TUNER", tuner_sats)),
+                ]
+                for s in tuner_sats:
+                    choice_list.append((e2str("{0} ({1})".format(s[2], format_kingofsat_pos(s[1]))), s))
                 self.session.openWithCallback(
                     self._on_ai_sat_chosen,
                     ChoiceBox,
-                    title=e2str("Select Satellite for AI Discovery & Auto-Scan"),
+                    title=e2str(_("Select Tuner Satellite (AI Auto-Update)")),
                     list=choice_list,
                 )
                 return
             except Exception:
                 pass
-        self._execute_ai_for_satellite(sats[0])
+        self._execute_ai_for_satellite(tuner_sats[0])
 
     def _on_ai_sat_chosen(self, selected):
         if not selected:
             return
         sat_tuple = selected[1] if isinstance(selected, (list, tuple)) and len(selected) > 1 else selected
-        if isinstance(sat_tuple, (list, tuple)) and len(sat_tuple) >= 3:
+        if isinstance(sat_tuple, (list, tuple)) and len(sat_tuple) == 2 and sat_tuple[0] == "ALL_TUNER":
+            self._execute_ai_for_all_tuner_satellites(sat_tuple[1])
+        elif isinstance(sat_tuple, (list, tuple)) and len(sat_tuple) >= 3:
             self._execute_ai_for_satellite(sat_tuple)
+
+    def _execute_ai_for_all_tuner_satellites(self, sats):
+        updater = TransponderAIUpdater(feed_url=config.plugins.satmasterpro.ai_feed_url.value)
+        total_added = 0
+        first_pending = None
+        lines = []
+        for slot, orb_pos, sat_name in sats:
+            res = updater.check_and_update_satellite(orb_pos=orb_pos, sat_name=sat_name, force=True, auto_save=True, allow_web=True)
+            added = res.get("added", [])
+            total_added += len(added)
+            resolved_name = res.get("satellite_name", sat_name)
+            if added:
+                lines.append("{0}: +{1} new TPs".format(resolved_name, len(added)))
+                if first_pending is None:
+                    first_pending = {"slot": slot, "orb_pos": res["orbital_pos"], "added": added, "sat_name": resolved_name}
+        updater.sm.reload_receiver_satellites()
+        if first_pending:
+            self._ai_pending = first_pending
+            msg = (
+                "AI Auto-Updated ALL {0} Tuner satellites (+{1} new transponders installed in receiver):\n"
+                "{2}\n\n"
+                "Scan new transponders on {3} now?"
+            ).format(len(sats), total_added, "\n".join(lines[:6]), first_pending["sat_name"])
+            self.session.openWithCallback(self._confirm_ai_tp_scan, MessageBox, e2str(msg), MessageBox.TYPE_YESNO)
+        else:
+            self.session.open(
+                MessageBox,
+                e2str("All {0} Tuner satellites are already up to date with the latest transponders in your receiver!".format(len(sats))),
+                MessageBox.TYPE_INFO,
+            )
 
     def _execute_ai_for_satellite(self, sat_tuple):
         slot, orb_pos, sat_name = sat_tuple[0], sat_tuple[1], sat_tuple[2]
@@ -1716,16 +2073,16 @@ class SatMasterMainScreen(Screen):
             self._ai_pending = {"slot": slot, "orb_pos": res["orbital_pos"], "added": added, "sat_name": resolved_name}
             preview = ", ".join(["{0} {1} {2}".format(tp["frequency"], tp["pol_label"], tp["symbol_rate"]) for tp in added[:4]])
             msg = (
-                "AI & Global Web discovered {0} new transponder(s) on {1} ({2}):\n"
+                "AI & Global Web discovered and installed {0} new transponder(s) on {1} ({2}):\n"
                 "{3}\n\n"
-                "Updated satellites.xml automatically. Scan these new transponders now?"
+                "Updated satellites.xml & tuner directly. Scan these new transponders now?"
             ).format(len(added), resolved_name, res.get("source", "global-web"), preview)
             self.session.openWithCallback(self._confirm_ai_tp_scan, MessageBox, e2str(msg), MessageBox.TYPE_YESNO)
         else:
             all_tps = updater.get_satellite_transponders(orb_pos)
             self._ai_pending = {"slot": slot, "orb_pos": res["orbital_pos"], "added": all_tps, "sat_name": resolved_name}
             msg = (
-                "AI verified all {0} modern transponders for {1} in satellites.xml.\n\n"
+                "All {0} modern transponders for {1} are already up to date in your receiver.\n\n"
                 "Scan all {0} verified transponders for channels now?"
             ).format(len(all_tps), resolved_name)
             self.session.openWithCallback(self._confirm_ai_tp_scan, MessageBox, e2str(msg), MessageBox.TYPE_YESNO)

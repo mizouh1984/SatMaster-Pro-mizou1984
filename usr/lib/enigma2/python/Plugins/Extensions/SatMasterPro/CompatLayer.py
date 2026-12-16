@@ -77,12 +77,42 @@ def get_default_backup_dir():
     return "/etc/enigma2/satmaster_backups"
 
 
-def http_get_json(url, timeout=8):
+def http_get_text(url, timeout=12):
+    """Performs HTTP/HTTPS GET with gzip decompression and SSL fallback for older Enigma2 OpenSSL."""
+    import gzip
+    import io
+    headers = {
+        "User-Agent": "Mozilla/5.0 (compatible; SatMasterPro-Enigma2/3.5.1)",
+        "Accept-Encoding": "gzip, deflate",
+    }
+    req = Request(url, headers=headers)
+    try:
+        resp = urlopen(req, timeout=timeout)
+    except Exception as err:
+        err_msg = str(err).lower()
+        if "ssl" in err_msg or "certificate" in err_msg or "verify" in err_msg:
+            import ssl
+            ctx = ssl._create_unverified_context()
+            resp = urlopen(req, timeout=timeout, context=ctx)
+        else:
+            raise
+    raw = resp.read()
+    enc = ""
+    try:
+        enc = str(resp.headers.get("Content-Encoding", "")).lower()
+    except Exception:
+        enc = ""
+    if ("gzip" in enc or (isinstance(raw, bytes) and raw[:2] == b"\x1f\x8b")) and raw:
+        try:
+            raw = gzip.GzipFile(fileobj=io.BytesIO(raw)).read()
+        except Exception:
+            pass
+    if isinstance(raw, bytes):
+        return raw.decode("utf-8", errors="replace")
+    return raw
+
+
+def http_get_json(url, timeout=10):
     """Performs a lightweight HTTP GET and returns decoded JSON dict."""
     import json
-    req = Request(url, headers={"User-Agent": "SatMasterPro-Enigma2/3.5.0"})
-    resp = urlopen(req, timeout=timeout)
-    raw = resp.read()
-    if isinstance(raw, bytes):
-        raw = raw.decode("utf-8", errors="replace")
-    return json.loads(raw)
+    return json.loads(http_get_text(url, timeout=timeout))

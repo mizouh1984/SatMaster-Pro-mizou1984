@@ -411,7 +411,7 @@ class TestSatMasterProSuite(unittest.TestCase):
 
     def test_per_satellite_bouquets_and_global_catalog_sync_v3(self):
         from SatMasterPro import PLUGIN_VERSION
-        self.assertEqual(PLUGIN_VERSION, "3.5.0")
+        self.assertEqual(PLUGIN_VERSION, "3.5.1")
 
         xml_path = os.path.join(self.tmp_dir, "satellites.xml")
         sm = SatelliteManager(xml_path=xml_path)
@@ -455,11 +455,11 @@ class TestSatMasterProSuite(unittest.TestCase):
 
             ota_mod.http_get_json = _raise_404
             ota_mod.OTAUpdater._try_github_raw_branch = lambda self: None
-            updater = ota_mod.OTAUpdater(repo="mizou1984/unreleased-repo", current_version="3.5.0", fallback_url="")
+            updater = ota_mod.OTAUpdater(repo="mizou1984/unreleased-repo", current_version="3.5.1", fallback_url="")
             res = updater.check_for_updates()
             self.assertFalse(res["update_available"])
             self.assertTrue(res["repo_not_found"])
-            self.assertEqual(res["latest_version"], "3.5.0")
+            self.assertEqual(res["latest_version"], "3.5.1")
 
             # Also verify tags fallback detects newer tag when /releases/latest returns 404
             def _releases_404_tags_ok(url, timeout=8):
@@ -492,16 +492,16 @@ class TestSatMasterProSuite(unittest.TestCase):
         import tarfile
         from SatMasterPro.OTAUpdater import clean_ota_changelog, extract_ipk_data_to_root
 
-        dirty = "### SatMaster Pro v3.5.0\n- **Full HD** update\n```sh\nwget [link](https://example.com)\n```\n- Clean line"
+        dirty = "### SatMaster Pro v3.5.1\n- **Full HD** update\n```sh\nwget [link](https://example.com)\n```\n- Clean line"
         cleaned = clean_ota_changelog(dirty)
         self.assertNotIn("###", cleaned)
         self.assertNotIn("**", cleaned)
         self.assertNotIn("```", cleaned)
-        self.assertIn("SatMaster Pro v3.5.0", cleaned)
+        self.assertIn("SatMaster Pro v3.5.1", cleaned)
 
         tar_buf = io.BytesIO()
         with tarfile.open(fileobj=tar_buf, mode="w:gz") as tf:
-            payload_py = b"# v3.5.0\nPLUGIN_VERSION = '3.5.0'\n"
+            payload_py = b"# v3.5.1\nPLUGIN_VERSION = '3.5.1'\n"
             ti = tarfile.TarInfo("./usr/lib/enigma2/python/Plugins/Extensions/SatMasterPro/__init__.py")
             ti.size = len(payload_py)
             ti.mode = 0o755
@@ -524,7 +524,7 @@ class TestSatMasterProSuite(unittest.TestCase):
         self.assertFalse(os.path.exists(stale_cache))
         installed_init = os.path.join(self.tmp_dir, "usr", "lib", "enigma2", "python", "Plugins", "Extensions", "SatMasterPro", "__init__.py")
         with open(installed_init, "rb") as rf:
-            self.assertIn(b"3.5.0", rf.read())
+            self.assertIn(b"3.5.1", rf.read())
 
     def test_no_public_github_store_in_receiver_plugin(self):
         plugin_path = os.path.join(PLUGIN_ROOT, "SatMasterPro", "plugin.py")
@@ -533,6 +533,102 @@ class TestSatMasterProSuite(unittest.TestCase):
         self.assertNotIn("SatMasterGitHubStoreScreen", src)
         self.assertNotIn("SatMasterAddGitHubRepoScreen", src)
         self.assertNotIn('"github_store"', src)
+
+    def test_kingofsat_ini_parser_and_multi_sr_retention(self):
+        from SatMasterPro.TransponderAIUpdater import parse_kingofsat_ini
+
+        sample_ini = """[SATTYPE]
+1=0800
+2=Express 80
+[DVB]
+0=4
+1=10981,V,44950,23,S2,QPSK
+2=11481,H,45000,23,S2,QPSK
+3=11481,V,45000,23,S2,QPSK
+4=3675,R,33483,78,S2,8PSK
+5=12522,H,1667,34,S2,16APSK
+"""
+        parsed = parse_kingofsat_ini(sample_ini, "80E")
+        self.assertEqual(len(parsed), 5)
+        self.assertEqual(parsed[0]["symbolRate"], 44950)
+        self.assertEqual(parsed[0]["fec"], "2/3")
+        self.assertEqual(parsed[3]["frequency"], 3675)
+        self.assertEqual(parsed[3]["polarization"], "R")
+        self.assertEqual(parsed[4]["symbolRate"], 1667)
+        self.assertEqual(parsed[4]["modulation"], "16APSK")
+
+        xml_path = os.path.join(self.tmp_dir, "satellites.xml")
+        sm = SatelliteManager(xml_path=xml_path)
+        sm.save_satellites([{
+            "name": "Astra 4A",
+            "position": 48,
+            "flags": 1,
+            "transponders": [
+                {"frequency": 11766, "symbol_rate": 27500, "polarization": 0, "fec_inner": 3, "system": 0, "modulation": 1},
+            ],
+        }])
+        updater = TransponderAIUpdater(xml_path=xml_path)
+        res = updater.check_and_update_satellite(orb_pos=48, sat_name="Astra 4A", auto_save=True, allow_web=False)
+        added_keys = set((t["frequency"], t["pol_label"], t["symbol_rate"]) for t in res["added"])
+        self.assertIn((11766, "H", 30000), added_keys)
+
+    def test_ai_update_filters_to_tuner_satellites_only(self):
+        plugin_path = os.path.join(PLUGIN_ROOT, "SatMasterPro", "plugin.py")
+        with open(plugin_path, "rb") as f:
+            src = f.read().decode("utf-8", "replace")
+        self.assertIn("def _collect_tuner_satellites", src)
+        self.assertIn("tuner_sats = self._collect_tuner_satellites()", src)
+        self.assertIn("ALL_TUNER", src)
+
+    def test_pro_fullhd_skins_valid_and_widgets_bound(self):
+        import xml.etree.ElementTree as ET
+        import re as _re
+
+        plugin_path = os.path.join(PLUGIN_ROOT, "SatMasterPro", "plugin.py")
+        with open(plugin_path, "rb") as f:
+            src = f.read().decode("utf-8", "replace")
+
+        fullhd_screens = [
+            "SatMasterMainScreen",
+            "SatMasterBlindScanScreen",
+            "SatMasterFeedsHunterScreen",
+            "SatMasterBouquetBuilderScreen",
+            "SatMasterChannelPickerScreen",
+            "SatMasterSatelliteScreen",
+            "SatMasterBackupScreen",
+            "SatMasterSettingsScreen",
+        ]
+        for sname in fullhd_screens:
+            self.assertIn('size="1920,1080"', src)
+            m = _re.search(
+                r'class ' + sname + r'\([^)]+\):\s+skin = """(.*?)"""(.*?)(?=\n# ---|\nclass |\ndef |$)',
+                src,
+                _re.S,
+            )
+            self.assertIsNotNone(m, "Missing skin block for " + sname)
+            root = ET.fromstring(m.group(1).strip())
+            self.assertEqual(root.attrib.get("size"), "1920,1080", sname)
+            class_body = m.group(2)
+            for w in root.findall("widget"):
+                wname = w.attrib.get("name")
+                if wname:
+                    if wname == "config" and "ConfigListScreen.__init__" in class_body:
+                        continue
+                    self.assertIn('self["' + wname + '"]', class_body, sname + " missing widget " + wname)
+
+        m_modal = _re.search(
+            r'class SatMasterAddTransponderScreen\([^)]+\):\s+skin = """(.*?)"""(.*?)(?=\n# ---|\nclass |$)',
+            src,
+            _re.S,
+        )
+        self.assertIsNotNone(m_modal)
+        modal_root = ET.fromstring(m_modal.group(1).strip())
+        for w in modal_root.findall("widget"):
+            wname = w.attrib.get("name")
+            if wname:
+                if wname == "config" and "ConfigListScreen.__init__" in m_modal.group(2):
+                    continue
+                self.assertIn('self["' + wname + '"]', m_modal.group(2))
 
 
 if __name__ == "__main__":

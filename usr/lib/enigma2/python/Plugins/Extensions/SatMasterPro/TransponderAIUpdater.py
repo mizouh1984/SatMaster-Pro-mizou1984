@@ -11,7 +11,7 @@ import os
 import re
 import sys
 import time
-from .CompatLayer import http_get_json, Request, urlopen
+from .CompatLayer import http_get_json, http_get_text, Request, urlopen
 from .SatelliteManager import SatelliteManager
 
 if sys.version_info[0] >= 3:
@@ -27,17 +27,26 @@ GLOBAL_SATELLITES_XML_MIRRORS = (
 DEFAULT_GLOBAL_XML_CACHE = "/tmp/satmaster_global_satellites.xml"
 DEFAULT_SYNC_STATE_FILE = "/etc/enigma2/satmaster_sync_state.json"
 
-# Verified modern DVB-S/S2 transponders catalog for major satellites (includes recent HD/UHD/HEVC muxes)
+# Verified modern DVB-S/S2 transponders catalog for major satellites (fallback when offline)
 MODERN_TRANSPONDER_CATALOG = {
     -70: [
         {"frequency": 10727, "polarization": "H", "symbolRate": 27500, "system": "DVB-S", "modulation": "QPSK", "channelsHint": "Nilesat General / News"},
+        {"frequency": 10758, "polarization": "V", "symbolRate": 27500, "system": "DVB-S", "modulation": "QPSK", "channelsHint": "Nilesat Arabic TV"},
+        {"frequency": 10796, "polarization": "V", "symbolRate": 27500, "system": "DVB-S", "modulation": "QPSK", "channelsHint": "Nilesat Variety"},
         {"frequency": 10815, "polarization": "H", "symbolRate": 27500, "system": "DVB-S", "modulation": "QPSK", "channelsHint": "Nilesat / Eutelsat 7W HD"},
         {"frequency": 10853, "polarization": "H", "symbolRate": 27500, "system": "DVB-S2", "modulation": "8PSK", "channelsHint": "beIN Sports / Alkass"},
+        {"frequency": 10873, "polarization": "V", "symbolRate": 27500, "system": "DVB-S", "modulation": "QPSK", "channelsHint": "Nilesat Documentary & Drama"},
         {"frequency": 10922, "polarization": "V", "symbolRate": 27500, "system": "DVB-S", "modulation": "QPSK", "channelsHint": "Nilesat Arabic Entertainment"},
+        {"frequency": 10930, "polarization": "H", "symbolRate": 27500, "system": "DVB-S", "modulation": "QPSK", "channelsHint": "Nilesat Maghreb / News"},
         {"frequency": 11013, "polarization": "H", "symbolRate": 27500, "system": "DVB-S2", "modulation": "8PSK", "channelsHint": "beIN Sports 4K / HD"},
         {"frequency": 11054, "polarization": "H", "symbolRate": 27500, "system": "DVB-S2", "modulation": "8PSK", "channelsHint": "beIN Sports HD Mux"},
         {"frequency": 11258, "polarization": "H", "symbolRate": 27500, "system": "DVB-S2", "modulation": "8PSK", "channelsHint": "Nilesat Modern HD"},
+        {"frequency": 11277, "polarization": "V", "symbolRate": 27500, "system": "DVB-S", "modulation": "QPSK", "channelsHint": "Nilesat Entertainment"},
+        {"frequency": 11315, "polarization": "V", "symbolRate": 27500, "system": "DVB-S", "modulation": "QPSK", "channelsHint": "Nilesat Cinema / Drama"},
+        {"frequency": 11373, "polarization": "H", "symbolRate": 27500, "system": "DVB-S2", "modulation": "8PSK", "channelsHint": "Nilesat HD Bouquet"},
+        {"frequency": 11411, "polarization": "H", "symbolRate": 27500, "system": "DVB-S", "modulation": "QPSK", "channelsHint": "Nilesat Arabic Mux"},
         {"frequency": 11470, "polarization": "V", "symbolRate": 27500, "system": "DVB-S", "modulation": "QPSK", "channelsHint": "MBC Egypt / Drama"},
+        {"frequency": 11526, "polarization": "H", "symbolRate": 27500, "system": "DVB-S", "modulation": "QPSK", "channelsHint": "Nilesat General FTA"},
         {"frequency": 11559, "polarization": "V", "symbolRate": 27500, "system": "DVB-S", "modulation": "QPSK", "channelsHint": "Modern Arabic FTA"},
         {"frequency": 11603, "polarization": "H", "symbolRate": 27500, "system": "DVB-S2", "modulation": "8PSK", "channelsHint": "High-bitrate HD Mux"},
         {"frequency": 11747, "polarization": "V", "symbolRate": 27500, "system": "DVB-S", "modulation": "QPSK", "channelsHint": "Nilesat Regional HD"},
@@ -56,6 +65,7 @@ MODERN_TRANSPONDER_CATALOG = {
     130: [
         {"frequency": 10719, "polarization": "V", "symbolRate": 27500, "system": "DVB-S2", "modulation": "8PSK", "channelsHint": "Canal+ / Eleven Sports HD"},
         {"frequency": 10775, "polarization": "H", "symbolRate": 29900, "system": "DVB-S2", "modulation": "8PSK", "channelsHint": "RAI HD Mux"},
+        {"frequency": 10892, "polarization": "H", "symbolRate": 27500, "system": "DVB-S2", "modulation": "8PSK", "channelsHint": "Canal+ Polska HD"},
         {"frequency": 10930, "polarization": "H", "symbolRate": 30000, "system": "DVB-S2", "modulation": "8PSK", "channelsHint": "EuroSport / Polsat HD"},
         {"frequency": 11034, "polarization": "V", "symbolRate": 27500, "system": "DVB-S", "modulation": "QPSK", "channelsHint": "France 24 / News"},
         {"frequency": 11296, "polarization": "H", "symbolRate": 27500, "system": "DVB-S", "modulation": "QPSK", "channelsHint": "Al Jazeera / Arabic FTA"},
@@ -71,6 +81,8 @@ MODERN_TRANSPONDER_CATALOG = {
     160: [
         {"frequency": 11283, "polarization": "V", "symbolRate": 30000, "system": "DVB-S2", "modulation": "8PSK", "channelsHint": "Arena Sport / Total TV"},
         {"frequency": 11471, "polarization": "H", "symbolRate": 30000, "system": "DVB-S2", "modulation": "8PSK", "channelsHint": "Eutelsat 16E Sports HD"},
+        {"frequency": 11554, "polarization": "V", "symbolRate": 30000, "system": "DVB-S2", "modulation": "8PSK", "channelsHint": "Arena Sport 1-10"},
+        {"frequency": 11595, "polarization": "H", "symbolRate": 30000, "system": "DVB-S2", "modulation": "8PSK", "channelsHint": "Pink / Balkan HD"},
     ],
     192: [
         {"frequency": 10729, "polarization": "V", "symbolRate": 22000, "system": "DVB-S2", "modulation": "8PSK", "channelsHint": "Movistar Liga / Cine HD"},
@@ -110,16 +122,29 @@ MODERN_TRANSPONDER_CATALOG = {
     48: [
         {"frequency": 11747, "polarization": "V", "symbolRate": 30000, "system": "DVB-S2", "modulation": "8PSK", "channelsHint": "Astra 4A 4.8E HD Mux"},
         {"frequency": 11766, "polarization": "H", "symbolRate": 30000, "system": "DVB-S2", "modulation": "8PSK", "channelsHint": "1+1 / Ukraine HD"},
+        {"frequency": 11881, "polarization": "H", "symbolRate": 30000, "system": "DVB-S2", "modulation": "8PSK", "channelsHint": "Astra 4.8E Sports & Film"},
+        {"frequency": 11938, "polarization": "V", "symbolRate": 27500, "system": "DVB-S2", "modulation": "8PSK", "channelsHint": "Viasat Nordic HD"},
         {"frequency": 12073, "polarization": "H", "symbolRate": 30000, "system": "DVB-S2", "modulation": "8PSK", "channelsHint": "Astra 4A Entertainment"},
         {"frequency": 12130, "polarization": "V", "symbolRate": 27500, "system": "DVB-S", "modulation": "QPSK", "channelsHint": "Astra 4.8E FTA"},
         {"frequency": 12284, "polarization": "V", "symbolRate": 27500, "system": "DVB-S", "modulation": "QPSK", "channelsHint": "Astra 4A News & General"},
+        {"frequency": 12380, "polarization": "H", "symbolRate": 27500, "system": "DVB-S", "modulation": "QPSK", "channelsHint": "Astra 4.8E Feeds / Sports"},
     ],
     800: [
-        {"frequency": 10981, "polarization": "V", "symbolRate": 45000, "system": "DVB-S2", "modulation": "QPSK", "channelsHint": "Express-80 Telekarta"},
+        {"frequency": 10981, "polarization": "V", "symbolRate": 44950, "system": "DVB-S2", "modulation": "QPSK", "channelsHint": "Express-80 Telekarta"},
+        {"frequency": 10993, "polarization": "H", "symbolRate": 4775, "system": "DVB-S2", "modulation": "8PSK", "channelsHint": "Express-80 Regional"},
+        {"frequency": 11044, "polarization": "V", "symbolRate": 45000, "system": "DVB-S2", "modulation": "QPSK", "channelsHint": "Express-80 HD Mux"},
         {"frequency": 11106, "polarization": "H", "symbolRate": 45000, "system": "DVB-S2", "modulation": "QPSK", "channelsHint": "Express-80 80E HD"},
+        {"frequency": 11106, "polarization": "V", "symbolRate": 45000, "system": "DVB-S2", "modulation": "QPSK", "channelsHint": "Express-80 V Mux"},
+        {"frequency": 11169, "polarization": "V", "symbolRate": 35010, "system": "DVB-S2", "modulation": "8PSK", "channelsHint": "Express-80 Wideband"},
         {"frequency": 11481, "polarization": "H", "symbolRate": 45000, "system": "DVB-S2", "modulation": "QPSK", "channelsHint": "Express-80 Sports & Movies"},
-        {"frequency": 11544, "polarization": "V", "symbolRate": 45000, "system": "DVB-S2", "modulation": "QPSK", "channelsHint": "Express-80 Mux"},
+        {"frequency": 11481, "polarization": "V", "symbolRate": 45000, "system": "DVB-S2", "modulation": "QPSK", "channelsHint": "Express-80 V Package"},
+        {"frequency": 11544, "polarization": "H", "symbolRate": 45000, "system": "DVB-S2", "modulation": "QPSK", "channelsHint": "Express-80 H Mux"},
+        {"frequency": 11544, "polarization": "V", "symbolRate": 45000, "system": "DVB-S2", "modulation": "QPSK", "channelsHint": "Express-80 V Mux"},
+        {"frequency": 11606, "polarization": "H", "symbolRate": 45000, "system": "DVB-S2", "modulation": "QPSK", "channelsHint": "Express-80 Cinema"},
         {"frequency": 11606, "polarization": "V", "symbolRate": 45000, "system": "DVB-S2", "modulation": "QPSK", "channelsHint": "Express-80 General"},
+        {"frequency": 12535, "polarization": "H", "symbolRate": 30000, "system": "DVB-S2", "modulation": "8PSK", "channelsHint": "Express-80 High Band H"},
+        {"frequency": 12591, "polarization": "H", "symbolRate": 30000, "system": "DVB-S2", "modulation": "8PSK", "channelsHint": "Express-80 Orion Mux"},
+        {"frequency": 12660, "polarization": "V", "symbolRate": 19190, "system": "DVB-S2", "modulation": "8PSK", "channelsHint": "Express-80 High Band V"},
     ],
 }
 
@@ -170,6 +195,126 @@ def format_kingofsat_pos(orb_pos):
     return "{0}{1}".format(deg_str, "W" if norm < 0 else "E")
 
 
+def _pol_str_to_idx(pol_val):
+    if isinstance(pol_val, int):
+        return pol_val if 0 <= pol_val <= 3 else 0
+    s = str(pol_val or "H").strip().upper()
+    if s.startswith("V"):
+        return 1
+    if s.startswith("L"):
+        return 2
+    if s.startswith("R"):
+        return 3
+    return 0
+
+
+def _pol_idx_to_str(pol_idx):
+    return ("H", "V", "L", "R")[pol_idx] if 0 <= int(pol_idx) <= 3 else "H"
+
+
+def _mod_str_to_idx(mod_val, sys_idx=0):
+    if isinstance(mod_val, int):
+        return mod_val
+    s = str(mod_val or "").strip().upper()
+    if "8PSK" in s:
+        return 2
+    if "16APSK" in s:
+        return 4
+    if "32APSK" in s:
+        return 5
+    if "QPSK" in s:
+        return 1
+    return 2 if int(sys_idx) == 1 else 1
+
+
+def _mod_idx_to_str(mod_idx):
+    mapping = {1: "QPSK", 2: "8PSK", 4: "16APSK", 5: "32APSK"}
+    return mapping.get(int(mod_idx), "QPSK")
+
+
+def _fec_label_to_idx(fec_label):
+    mapping = {
+        "1/2": 1,
+        "2/3": 2,
+        "3/4": 3,
+        "5/6": 4,
+        "7/8": 5,
+        "8/9": 6,
+        "3/5": 7,
+        "4/5": 8,
+        "9/10": 9,
+        "6/7": 10,
+    }
+    return mapping.get(str(fec_label or "").strip(), 0)
+
+
+def decode_kos_ini_fec(code):
+    val = str(code or "").strip()
+    mapping = {
+        "12": "1/2",
+        "23": "2/3",
+        "34": "3/4",
+        "35": "3/5",
+        "45": "4/5",
+        "56": "5/6",
+        "67": "6/7",
+        "78": "7/8",
+        "89": "8/9",
+        "910": "9/10",
+    }
+    return mapping.get(val, "Auto")
+
+
+def parse_kingofsat_ini(ini_text, pos_label=""):
+    """Parses KingOfSat official INI export (dl.php?pos=...&fkhz=0) containing every active DVB-S/S2 transponder."""
+    tps = []
+    seen = set()
+    for raw_line in (ini_text or "").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith(";") or line.startswith("[") or "=" not in line:
+            continue
+        rhs = line.split("=", 1)[1].strip()
+        parts = [p.strip() for p in rhs.split(",")]
+        if len(parts) < 4:
+            continue
+        try:
+            freq_raw = int(float(parts[0]))
+            freq = (freq_raw // 1000) if freq_raw > 100000 else freq_raw
+            pol = parts[1].upper()
+            sr_raw = int(float(parts[2]))
+            sr = (sr_raw // 1000) if sr_raw > 100000 else sr_raw
+        except Exception:
+            continue
+        if pol not in ("H", "V", "L", "R") or freq < 3000 or freq > 13000 or sr < 200 or sr > 65000:
+            continue
+        fec_label = decode_kos_ini_fec(parts[3])
+        rest = ",".join(parts[4:]).upper()
+        is_s2 = ("S2" in rest or "8PSK" in rest or "16APSK" in rest or "32APSK" in rest)
+        sys_label = "DVB-S2" if is_s2 else "DVB-S"
+        if "32APSK" in rest:
+            mod_label = "32APSK"
+        elif "16APSK" in rest:
+            mod_label = "16APSK"
+        elif "8PSK" in rest:
+            mod_label = "8PSK"
+        else:
+            mod_label = "QPSK"
+        key = (freq, pol, sr, sys_label)
+        if key in seen:
+            continue
+        seen.add(key)
+        tps.append({
+            "frequency": freq,
+            "polarization": pol,
+            "symbolRate": sr,
+            "fec": fec_label,
+            "system": sys_label,
+            "modulation": mod_label,
+            "channelsHint": "KingOfSat INI {0}".format(pos_label).strip(),
+        })
+    return tps
+
+
 def parse_all_global_satellites_xml(xml_text):
     """Parses ALL <sat> blocks and their transponders from an OE-Alliance / OpenPLi satellites.xml payload."""
     satellites = []
@@ -201,9 +346,9 @@ def parse_all_global_satellites_xml(xml_text):
             sys_idx = int(sys_m.group(1)) if sys_m else 0
             mod_idx = int(mod_m.group(1)) if mod_m else (2 if sys_idx == 1 else 1)
             fec_idx = int(fec_m.group(1)) if fec_m else 0
-            if freq_mhz < 3400 or freq_mhz > 12750 or sr_k < 1000 or sr_k > 45000:
+            if freq_mhz < 3000 or freq_mhz > 13000 or sr_k < 200 or sr_k > 65000:
                 continue
-            key = (freq_mhz, pol_idx, sys_idx)
+            key = (freq_mhz, pol_idx, sr_k, sys_idx)
             if key in seen:
                 continue
             seen.add(key)
@@ -225,7 +370,7 @@ def parse_all_global_satellites_xml(xml_text):
 
 
 def parse_global_satellites_xml_text(xml_text, orb_pos):
-    """Extracts active transponders for orb_pos from an OE-Alliance / OpenPLi satellites.xml payload."""
+    """Extracts active transponders for orb_pos (including ±0.1 deg co-located slots) from OE-Alliance / OpenPLi satellites.xml."""
     target_norm = normalize_orb_pos(orb_pos)
     tps = []
     seen = set()
@@ -233,7 +378,7 @@ def parse_global_satellites_xml_text(xml_text, orb_pos):
     tp_re = re.compile(r'<transponder\b([^>]+?)/>', re.IGNORECASE)
     for sat_m in sat_re.finditer(xml_text or ""):
         sat_pos = int(sat_m.group(1))
-        if normalize_orb_pos(sat_pos) != target_norm:
+        if abs(normalize_orb_pos(sat_pos) - target_norm) > 1:
             continue
         body = sat_m.group(2)
         for tp_m in tp_re.finditer(body):
@@ -248,12 +393,12 @@ def parse_global_satellites_xml_text(xml_text, orb_pos):
             freq_mhz = int(f_m.group(1)) // 1000
             sr_k = int(sr_m.group(1)) // 1000
             pol_idx = int(pol_m.group(1)) if pol_m else 0
-            pol_str = "V" if pol_idx == 1 else "H"
+            pol_str = _pol_idx_to_str(pol_idx)
             sys_idx = int(sys_m.group(1)) if sys_m else 0
             mod_idx = int(mod_m.group(1)) if mod_m else (2 if sys_idx == 1 else 1)
-            if freq_mhz < 3400 or freq_mhz > 12750 or sr_k < 1000 or sr_k > 45000:
+            if freq_mhz < 3000 or freq_mhz > 13000 or sr_k < 200 or sr_k > 65000:
                 continue
-            key = (freq_mhz, pol_str, sys_idx)
+            key = (freq_mhz, pol_str, sr_k, sys_idx)
             if key in seen:
                 continue
             seen.add(key)
@@ -262,7 +407,7 @@ def parse_global_satellites_xml_text(xml_text, orb_pos):
                 "polarization": pol_str,
                 "symbolRate": sr_k,
                 "system": "DVB-S2" if sys_idx == 1 else "DVB-S",
-                "modulation": "8PSK" if mod_idx == 2 else "QPSK",
+                "modulation": _mod_idx_to_str(mod_idx),
                 "channelsHint": "Global satellites.xml",
             })
     return tps
@@ -273,7 +418,7 @@ def parse_kingofsat_html(html_text, pos_label=""):
     tps = []
     seen = set()
     row_re = re.compile(
-        r'(\d{5})(?:\.\d+)?\s*</td>\s*<td[^>]*>\s*([HV])\s*<([\s\S]{0,420}?)(\d{4,5})\s+\d+/\d+',
+        r'(\d{4,5})(?:\.\d+)?\s*</t[dh]>\s*<t[dh][^>]*>\s*([HVLR])\s*<([\s\S]{0,600}?)(\d{3,5})\s+\d+/\d+',
         re.IGNORECASE,
     )
     for m in row_re.finditer(html_text or ""):
@@ -281,12 +426,19 @@ def parse_kingofsat_html(html_text, pos_label=""):
         pol = m.group(2).upper()
         mid_ctx = (m.group(3) or "").upper()
         sr = int(m.group(4))
-        if freq < 3400 or freq > 12750 or sr < 1000 or sr > 45000:
+        if freq < 3000 or freq > 13000 or sr < 200 or sr > 65000:
             continue
         is_s2 = ("DVB-S2" in mid_ctx or "8PSK" in mid_ctx or "16APSK" in mid_ctx or "32APSK" in mid_ctx)
         sys_label = "DVB-S2" if is_s2 else "DVB-S"
-        mod_label = "8PSK" if "8PSK" in mid_ctx else "QPSK"
-        key = (freq, pol, sys_label)
+        if "32APSK" in mid_ctx:
+            mod_label = "32APSK"
+        elif "16APSK" in mid_ctx:
+            mod_label = "16APSK"
+        elif "8PSK" in mid_ctx:
+            mod_label = "8PSK"
+        else:
+            mod_label = "QPSK"
+        key = (freq, pol, sr, sys_label)
         if key in seen:
             continue
         seen.add(key)
@@ -368,11 +520,7 @@ class TransponderAIUpdater(object):
         if not xml_text:
             for src_label, url in GLOBAL_SATELLITES_XML_MIRRORS:
                 try:
-                    req = Request(url, headers={"User-Agent": "SatMasterPro-GlobalSync/3.5.0"})
-                    resp = urlopen(req, timeout=12)
-                    raw = resp.read()
-                    if isinstance(raw, bytes):
-                        raw = raw.decode("utf-8", errors="replace")
+                    raw = http_get_text(url, timeout=15, user_agent="SatMasterPro-GlobalSync/3.5.1")
                     if "<sat " in raw and "<transponder " in raw:
                         xml_text = raw
                         source_name = src_label
@@ -393,24 +541,25 @@ class TransponderAIUpdater(object):
             return [], ""
         return parse_global_satellites_xml_text(xml_text, orb_pos), source_name
 
-    def sync_all_global_satellites(self, allow_web=True, force=False):
+    def sync_all_global_satellites(self, allow_web=True, force=False, target_orbs=None):
         """
-        Ensures the receiver's /etc/tuxbox/satellites.xml contains the full global satellite catalog
-        (OE-Alliance/OpenPLi + built-in major orbital catalog) instead of only 1-2 trimmed satellites.
+        Downloads all global satellites & transponders (OE-Alliance/OpenPLi XML + KingOfSat live INI for tuner orbs)
+        and installs them directly into /etc/tuxbox/satellites.xml (+ /etc/enigma2/satellites.xml if present),
+        reloading NimManager and eDVBDB immediately on the receiver.
         """
         catalog_sats = []
-        source_name = "builtin-global-catalog"
+        source_names = []
         for orb_pos, sat_name in BUILTIN_SATELLITE_CATALOG_NAMES.items():
             tps = []
             for tp in MODERN_TRANSPONDER_CATALOG.get(orb_pos, []):
                 sys_idx = 1 if "S2" in str(tp.get("system", "DVB-S")).upper() else 0
-                mod_idx = 2 if "8PSK" in str(tp.get("modulation", "QPSK")).upper() else 1
-                pol_idx = 1 if str(tp.get("polarization", "H")).upper().startswith("V") else 0
+                mod_idx = _mod_str_to_idx(tp.get("modulation"), sys_idx)
+                pol_idx = _pol_str_to_idx(tp.get("polarization", "H"))
                 tps.append({
                     "frequency": int(tp["frequency"]),
                     "symbol_rate": int(tp["symbolRate"]),
                     "polarization": pol_idx,
-                    "fec_inner": 0,
+                    "fec_inner": _fec_label_to_idx(tp.get("fec")),
                     "system": sys_idx,
                     "modulation": mod_idx,
                 })
@@ -427,20 +576,46 @@ class TransponderAIUpdater(object):
                 parsed_web = parse_all_global_satellites_xml(xml_text)
                 if parsed_web:
                     catalog_sats.extend(parsed_web)
-                    source_name = web_src
+                    source_names.append(web_src)
+
+            # Pull live KingOfSat INI feeds for all active/tuner orbital positions (captures same-day transponders)
+            orbs_to_pull = []
+            seen_orbs = set()
+            for o in (target_orbs or []):
+                n = normalize_orb_pos(o)
+                if n not in seen_orbs:
+                    seen_orbs.add(n)
+                    orbs_to_pull.append(n)
+            for orb_val in orbs_to_pull[:20]:
+                kos_tps, kos_src = self.fetch_kingofsat_transponders(orb_val)
+                if kos_tps:
+                    if kos_src not in source_names:
+                        source_names.append(kos_src)
+                    formatted_tps = []
+                    for tp in kos_tps:
+                        sys_idx = 1 if "S2" in str(tp.get("system", "DVB-S")).upper() else 0
+                        formatted_tps.append({
+                            "frequency": int(tp["frequency"]),
+                            "symbol_rate": int(tp["symbolRate"]),
+                            "polarization": _pol_str_to_idx(tp.get("polarization", "H")),
+                            "fec_inner": _fec_label_to_idx(tp.get("fec")),
+                            "system": sys_idx,
+                            "modulation": _mod_str_to_idx(tp.get("modulation"), sys_idx),
+                        })
+                    catalog_sats.append({
+                        "name": BUILTIN_SATELLITE_CATALOG_NAMES.get(orb_val, "Satellite {0}".format(format_kingofsat_pos(orb_val))),
+                        "position": int(orb_val),
+                        "flags": 1,
+                        "transponders": formatted_tps,
+                    })
 
         merged_res = self.sm.merge_satellites(catalog_sats, save=True)
-        try:
-            from Components.NimManager import nimmanager
-            if hasattr(nimmanager, "readTransponders"):
-                nimmanager.readTransponders()
-        except Exception:
-            pass
+        self.sm.reload_receiver_satellites()
         return {
             "total_satellites": len(merged_res["satellites"]),
             "added_sats": merged_res["added_sats"],
             "added_tps": merged_res["added_tps"],
-            "source": source_name,
+            "source": "+".join(source_names) if source_names else "builtin-global-catalog",
         }
 
     def get_satellite_transponders(self, orb_pos):
@@ -451,7 +626,12 @@ class TransponderAIUpdater(object):
         seen = set()
         if sat_entry:
             for tp in sat_entry.get("transponders", []):
-                key = (int(tp["frequency"]), int(tp.get("polarization", 0)), int(tp.get("system", 0)))
+                key = (
+                    int(tp["frequency"]),
+                    int(tp.get("polarization", 0)),
+                    int(tp.get("symbol_rate", 27500)),
+                    int(tp.get("system", 0)),
+                )
                 if key not in seen:
                     seen.add(key)
                     out.append({
@@ -463,15 +643,16 @@ class TransponderAIUpdater(object):
                     })
         norm = normalize_orb_pos(orb_pos)
         for tp in MODERN_TRANSPONDER_CATALOG.get(norm, []):
-            pol_idx = 1 if str(tp.get("polarization", "H")).upper().startswith("V") else 0
+            pol_idx = _pol_str_to_idx(tp.get("polarization", "H"))
             sys_idx = 1 if "S2" in str(tp.get("system", "DVB-S")).upper() else 0
-            mod_idx = 2 if "8PSK" in str(tp.get("modulation", "QPSK")).upper() else 1
-            key = (int(tp["frequency"]), pol_idx, sys_idx)
+            mod_idx = _mod_str_to_idx(tp.get("modulation"), sys_idx)
+            sr_val = int(tp["symbolRate"])
+            key = (int(tp["frequency"]), pol_idx, sr_val, sys_idx)
             if key not in seen:
                 seen.add(key)
                 out.append({
                     "frequency": int(tp["frequency"]),
-                    "symbol_rate": int(tp["symbolRate"]),
+                    "symbol_rate": sr_val,
                     "polarization": pol_idx,
                     "system": sys_idx,
                     "modulation": mod_idx,
@@ -479,23 +660,31 @@ class TransponderAIUpdater(object):
         return out
 
     def fetch_kingofsat_transponders(self, orb_pos):
-        """Fetches freshest transponders directly from KingOfSat for the satellite's orbital position."""
+        """Fetches ALL live transponders directly from KingOfSat INI feed (dl.php) first, then HTML fallback."""
         pos_label = format_kingofsat_pos(orb_pos)
-        url = "https://en.kingofsat.net/pos-{0}.php".format(pos_label)
+        ini_url = "https://en.kingofsat.net/dl.php?pos={0}&fkhz=0".format(pos_label)
         try:
-            req = Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; SatMasterPro/3.5.0)"})
-            resp = urlopen(req, timeout=8)
-            raw = resp.read()
-            if isinstance(raw, bytes):
-                raw = raw.decode("utf-8", errors="replace")
-            return parse_kingofsat_html(raw, pos_label), "kingofsat-live"
+            raw_ini = http_get_text(ini_url, timeout=10, user_agent="SatMasterPro/3.5.1")
+            parsed_ini = parse_kingofsat_ini(raw_ini, pos_label)
+            if parsed_ini:
+                return parsed_ini, "kingofsat-ini"
         except Exception:
-            return [], ""
+            pass
+
+        html_url = "https://en.kingofsat.net/pos-{0}".format(pos_label)
+        try:
+            raw_html = http_get_text(html_url, timeout=10, user_agent="Mozilla/5.0 (compatible; SatMasterPro/3.5.1)")
+            parsed_html = parse_kingofsat_html(raw_html, pos_label)
+            if parsed_html:
+                return parsed_html, "kingofsat-live"
+        except Exception:
+            pass
+        return [], ""
 
     def fetch_ai_candidates(self, orb_pos, sat_name="Satellite", known_freqs=None, force=False, allow_web=True):
         """
         Fetches active transponders from:
-        1) Global satellites.xml mirrors (OE-Alliance / OpenPLi) + KingOfSat live
+        1) Global satellites.xml mirrors (OE-Alliance / OpenPLi) + KingOfSat INI live feed
         2) Gemini AI HTTP Feed (if configured)
         3) Offline MODERN_TRANSPONDER_CATALOG fallback
         """
@@ -507,8 +696,10 @@ class TransponderAIUpdater(object):
         def _append_items(items):
             for c in items:
                 freq = int(c.get("frequency", 0))
-                pol = "V" if str(c.get("polarization", "H")).upper().startswith("V") else "H"
-                key = (freq, pol)
+                pol = _pol_idx_to_str(_pol_str_to_idx(c.get("polarization", "H")))
+                sr = int(c.get("symbolRate") or c.get("symbol_rate") or 27500)
+                sys_tag = "S2" if "S2" in str(c.get("system", "DVB-S2")).upper() else "S"
+                key = (freq, pol, sr, sys_tag)
                 if freq and key not in seen:
                     seen.add(key)
                     merged.append(c)
@@ -555,8 +746,8 @@ class TransponderAIUpdater(object):
 
     def check_and_update_satellite(self, orb_pos, sat_name="Satellite", force=False, auto_save=True, allow_web=True):
         """
-        Downloads/merges global + AI transponders missing from satellites.xml, saves them cleanly,
-        updates periodic sync state, and returns dict with added transponders ready for fast ServiceScan.
+        Downloads/merges global + AI transponders missing from satellites.xml, saves them directly
+        to the receiver (and reloads NimManager/eDVBDB), and returns dict with added transponders ready for fast ServiceScan.
         """
         satellites = self.sm.load_satellites()
         sat_entry = self._find_satellite_entry(satellites, orb_pos)
@@ -582,19 +773,25 @@ class TransponderAIUpdater(object):
         added = []
         for cand in candidates:
             freq = int(cand.get("frequency", 0))
-            if freq < 3400 or freq > 12750:
+            if freq < 3000 or freq > 13000:
                 continue
-            pol_str = str(cand.get("polarization", "H")).upper()
-            pol_idx = 1 if pol_str.startswith("V") else 0
-            sr = int(cand.get("symbolRate", 27500))
+            pol_idx = _pol_str_to_idx(cand.get("polarization", "H"))
+            pol_str = _pol_idx_to_str(pol_idx)
+            sr = int(cand.get("symbolRate") or cand.get("symbol_rate") or 27500)
+            if sr < 200 or sr > 65000:
+                continue
             sys_str = str(cand.get("system", "DVB-S2")).upper()
             sys_idx = 1 if "S2" in sys_str else 0
-            mod_str = str(cand.get("modulation", "8PSK" if sys_idx == 1 else "QPSK")).upper()
-            mod_idx = 2 if "8PSK" in mod_str else 1
+            mod_idx = _mod_str_to_idx(cand.get("modulation"), sys_idx)
+            fec_idx = _fec_label_to_idx(cand.get("fec"))
 
             already_exists = False
             for ex in existing_tps:
-                if abs(int(ex.get("frequency", 0)) - freq) <= 2 and int(ex.get("polarization", 0)) == pol_idx:
+                ex_freq = int(ex.get("frequency", 0))
+                ex_pol = int(ex.get("polarization", 0))
+                ex_sr = int(ex.get("symbol_rate", 27500))
+                ex_sys = int(ex.get("system", 0))
+                if abs(ex_freq - freq) <= 1 and ex_pol == pol_idx and (abs(ex_sr - sr) <= 800 or ex_sys == sys_idx):
                     already_exists = True
                     break
             if already_exists:
@@ -604,7 +801,7 @@ class TransponderAIUpdater(object):
                 "frequency": freq,
                 "symbol_rate": sr,
                 "polarization": pol_idx,
-                "fec_inner": 0,
+                "fec_inner": fec_idx,
                 "system": sys_idx,
                 "modulation": mod_idx,
             }
@@ -613,11 +810,11 @@ class TransponderAIUpdater(object):
                 "frequency": freq,
                 "symbol_rate": sr,
                 "polarization": pol_idx,
-                "pol_label": "V" if pol_idx == 1 else "H",
+                "pol_label": pol_str,
                 "system": sys_idx,
                 "sys_label": "DVB-S2" if sys_idx == 1 else "DVB-S",
                 "modulation": mod_idx,
-                "mod_label": "8PSK" if mod_idx == 2 else "QPSK",
+                "mod_label": _mod_idx_to_str(mod_idx),
                 "channelsHint": cand.get("channelsHint", ""),
             })
 
@@ -628,12 +825,7 @@ class TransponderAIUpdater(object):
                     self.sm.save_satellites(satellites)
                 except Exception:
                     pass
-                try:
-                    from Components.NimManager import nimmanager
-                    if hasattr(nimmanager, "readTransponders"):
-                        nimmanager.readTransponders()
-                except Exception:
-                    pass
+                self.sm.reload_receiver_satellites()
 
         return {
             "satellite_name": sat_entry.get("name", sat_name),
@@ -646,7 +838,7 @@ class TransponderAIUpdater(object):
     def build_tlist_for_transponders(self, orb_pos, tp_items):
         """Converts discovered transponder dicts into eDVBFrontendParametersSatellite objects."""
         from .BlindScanEngine import BlindScanConfig, BlindScanEngine
-        cfg = BlindScanConfig(orbital_pos=int(orb_pos), freq_start=3400, freq_end=12750)
+        cfg = BlindScanConfig(orbital_pos=int(orb_pos), freq_start=3000, freq_end=13000)
         engine = BlindScanEngine(cfg)
         raw_tuples = []
         for tp in tp_items:
